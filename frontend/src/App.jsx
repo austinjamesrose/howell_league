@@ -23,6 +23,7 @@ function App() {
             <Route path="admin" element={<Admin />} />
             <Route path="all-time" element={<AllTimeMoney />} />
             <Route path="history" element={<History />} />
+            <Route path="history/:season" element={<History />} />
             <Route path="rules" element={<LeagueRules />} />
           </Route>
         </Routes>

@@ -58,6 +58,7 @@ export default {
         'pulse-gold': 'goldPulse 2s ease-in-out infinite',
         'pulse-danger': 'dangerPulse 2s ease-in-out infinite',
         'scanline': 'scanline 8s linear infinite',
+        'fade-up': 'fadeUp 0.3s ease-out both',
       },
       keyframes: {
         goldPulse: {
@@ -67,6 +68,10 @@ export default {
         dangerPulse: {
           '0%, 100%': { boxShadow: '0 0 20px rgba(255, 71, 87, 0.3)' },
           '50%': { boxShadow: '0 0 40px rgba(255, 71, 87, 0.5)' },
+        },
+        fadeUp: {
+          '0%': { opacity: '0', transform: 'translateY(8px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
         },
         scanline: {
           '0%': { transform: 'translateY(-100%)' },
