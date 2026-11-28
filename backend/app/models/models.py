@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey, Enum
+from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey, Enum, UniqueConstraint
 from sqlalchemy.orm import relationship
 from app.database.config import Base
 import enum
@@ -85,3 +85,20 @@ class PlayoffAppearance(Base):
     points = Column(Float, nullable=False)
 
     quarterback = relationship("Quarterback", back_populates="playoff_appearances")
+
+class DraftPick(Base):
+    """
+    One pick in a league draft. Squads are rebuilt each season, so the pick
+    records the team by name; QBs are matched to their Quarterback rows (one
+    per season) by name.
+    """
+    __tablename__ = "draft_picks"
+    __table_args__ = (UniqueConstraint("season", "pick", name="uq_draft_pick_season_pick"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    season = Column(Integer, nullable=False, index=True)  # draft year
+    pick = Column(Integer, nullable=False)  # overall pick number in that draft
+    round = Column(String, nullable=False)
+    team = Column(String, nullable=False)
+    qb_name = Column(String, nullable=False)
+    note = Column(String, nullable=True)

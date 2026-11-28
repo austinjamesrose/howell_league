@@ -32,6 +32,12 @@ export const api = {
     return handleResponse(response);
   },
 
+  // League history
+  getDraftHistory: async () => {
+    const response = await fetch(`${API_BASE_URL}/api/history/drafts/`);
+    return handleResponse(response);
+  },
+
   // Quarterbacks
   getQuarterbacks: async (season = 2026) => {
     const response = await fetch(`${API_BASE_URL}/api/quarterbacks/?season=${season}`);

@@ -12,6 +12,7 @@ export default function Layout() {
     { to: '/rosters', label: 'Rosters' },
     { to: '/players', label: 'Players' },
     { to: '/all-time', label: 'All-Time $' },
+    { to: '/history', label: 'History' },
     { to: '/rules', label: 'Rules' },
     { to: '/admin', label: 'Admin' },
   ];
@@ -41,7 +42,7 @@ export default function Layout() {
             </Link>
 
             {/* Desktop navigation */}
-            <div className="hidden sm:flex items-center space-x-0.5 lg:space-x-1">
+            <div className="hidden md:flex items-center space-x-0.5 lg:space-x-1">
               {navLinks.map((link) => (
                 <Link
                   key={link.to}
@@ -79,7 +80,7 @@ export default function Layout() {
 
             {/* Hamburger button for mobile */}
             <button
-              className="sm:hidden p-2 -mr-2 rounded-md text-text-secondary hover:text-white hover:bg-dark-elevated focus:outline-none focus:ring-2 focus:ring-gold"
+              className="md:hidden p-2 -mr-2 rounded-md text-text-secondary hover:text-white hover:bg-dark-elevated focus:outline-none focus:ring-2 focus:ring-gold"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle menu"
               aria-expanded={mobileMenuOpen}
@@ -98,7 +99,7 @@ export default function Layout() {
 
           {/* Mobile menu dropdown */}
           {mobileMenuOpen && (
-            <div className="sm:hidden pb-4 border-t border-border-subtle mt-2 pt-4">
+            <div className="md:hidden pb-4 border-t border-border-subtle mt-2 pt-4">
               {/* Season switcher */}
               <div className="px-2 pb-3 mb-2 border-b border-border-subtle">
                 <label className="flex items-center justify-between">

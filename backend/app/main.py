@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database.config import engine, Base
-from app.routers import standings, squads, quarterbacks, admin
+from app.routers import standings, squads, quarterbacks, admin, history
 import os
 from dotenv import load_dotenv
 
@@ -43,6 +43,7 @@ app.include_router(standings.router)
 app.include_router(squads.router)
 app.include_router(quarterbacks.router)
 app.include_router(admin.router)
+app.include_router(history.router)
 
 @app.get("/")
 def root():
