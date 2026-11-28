@@ -230,6 +230,17 @@ def sync_qb_wins(season: int = 2026, db: Session = Depends(get_db)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to sync wins: {str(e)}")
 
+@router.post("/sync-teams/")
+def sync_nfl_teams(season: int = 2026, db: Session = Depends(get_db)):
+    """
+    Update each rostered QB's NFL team from the latest weekly NFL rosters.
+    Safe to run repeatedly.
+    """
+    try:
+        return {"message": f"Synced NFL teams for {season}", **NFLStatsService.sync_nfl_teams(db, season)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to sync NFL teams: {str(e)}")
+
 @router.post("/sync-playoffs/")
 def sync_playoff_wins(season: int = 2026, db: Session = Depends(get_db)):
     """
