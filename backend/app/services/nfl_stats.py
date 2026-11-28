@@ -8,6 +8,10 @@ from app.services.scoring import ScoringEngine
 from typing import Dict
 from datetime import datetime
 
+# nflverse abbreviations that differ from the ones this app displays.
+NFL_TEAM_ALIASES = {"LA": "LAR"}
+
+
 class NFLStatsService:
     """
     Service to fetch and sync NFL stats from nflreadpy.
@@ -260,6 +264,40 @@ class NFLStatsService:
             "updated": wins_updated,
             "games_checked": len(completed_games)
         }
+
+    @staticmethod
+    def sync_nfl_teams(db: Session, season: int) -> Dict:
+        """
+        Set each rostered QB's NFL team from nflverse's latest weekly NFL
+        rosters for the season, so trades and signings show up without
+        manual edits.
+
+        QBs missing from the latest week (retired, unsigned) keep their
+        current team and are reported.
+        """
+        weekly = nfl.load_rosters_weekly(seasons=[season]).to_pandas()
+        if weekly.empty:
+            return {"season": season, "week": None, "updated": [], "not_on_nfl_roster": []}
+
+        latest_week = int(weekly["week"].max())
+        latest = weekly[weekly["week"] == latest_week]
+        # A name can appear twice (e.g. a QB and a same-named non-QB); prefer the QB row.
+        latest = latest.sort_values("position", key=lambda col: col != "QB")
+        current_team = {}
+        for _, row in latest.iterrows():
+            current_team.setdefault(row["full_name"], NFL_TEAM_ALIASES.get(row["team"], row["team"]))
+
+        updated, not_found = [], []
+        for qb in db.query(Quarterback).filter(Quarterback.season == season):
+            team = current_team.get(qb.name)
+            if team is None:
+                not_found.append(qb.name)
+            elif team != qb.nfl_team:
+                updated.append({"name": qb.name, "from": qb.nfl_team, "to": team})
+                qb.nfl_team = team
+        db.commit()
+
+        return {"season": season, "week": latest_week, "updated": updated, "not_on_nfl_roster": not_found}
 
     @staticmethod
     def sync_playoff_appearances(db: Session, season: int) -> Dict:
