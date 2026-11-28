@@ -82,6 +82,14 @@ a, button {
     border-left: 3px solid #FF4757;
     box-shadow: inset 3px 0 10px rgba(255, 71, 87, 0.2);
   }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 /* Scanline effect overlay */

@@ -39,7 +39,6 @@ export const leagueNames = [
     earned: { season: 2025, points: '0.26' },
     story:
       'Team Rose took Richardson with the first overall pick of the 2023 Trask League draft. He finished 2025 on Team Rose with 0.26 points, and Rose cut him in April 2026.',
-    quote: { text: 'Richardson league sounds great', date: 'Dec 22, 2025' },
   },
   {
     season: 2025,
@@ -50,7 +49,6 @@ export const leagueNames = [
     earned: { season: 2024, points: '-1.84' },
     story:
       'In the 2021 startup draft, one owner asked to take Howell while he was still in college. Three years later he finished 2024 below zero.',
-    quote: { text: 'Can I draft Sam Howell? I need to get young fast', date: 'Aug 27, 2021' },
   },
   {
     season: 2024,
@@ -61,10 +59,6 @@ export const leagueNames = [
     earned: { season: 2023, points: '-0.2' },
     story:
       'The rename came during draft weekend, and not everyone noticed. By August the chat was calling it the Teddy League, and nobody could settle on one name.',
-    quote: {
-      text: 'I must have missed the rename bc I also missed that Teddy was even in the league last year!!',
-      date: 'Aug 31, 2024',
-    },
   },
   {
     season: 2023,
@@ -74,7 +68,6 @@ export const leagueNames = [
     earned: { season: 2022, points: '0.92' },
     story:
       'Matt Corral and Drew Lock both finished 2022 with zero points. Trask scraped together less than a point, and the chat ruled that the funnier outcome.',
-    quote: { text: 'trask got 1.15 (which is kinda funnier)', date: 'Apr 29, 2023' },
   },
   {
     season: 2022,
@@ -84,7 +77,6 @@ export const leagueNames = [
     earned: { season: 2021, points: '0.2' },
     story:
       'The tradition starts here. The Mond League Constitution arrived in the chat on Feb 17, 2022, and its first rule named the league for the worst rostered QB. Deshaun Watson sat out all of 2021, so Mond and his 0.2 points took the honor.',
-    quote: { text: 'KELLEN MOND BABY LETS GOOOOOOOOOOOO', date: 'Aug 30, 2021, draft night' },
   },
   {
     season: 2021,
@@ -93,6 +85,5 @@ export const leagueNames = [
     renamed: 'Aug 27, 2021',
     story:
       'The original name, picked during the startup draft before any rules existed. Haskins never made a roster. One owner suggested letting him in the following year.',
-    quote: { text: 'This is the best league ever', date: 'Aug 31, 2021' },
   },
 ];
