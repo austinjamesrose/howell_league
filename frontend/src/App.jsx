@@ -8,6 +8,7 @@ import QBDetails from './pages/QBDetails';
 import Admin from './pages/Admin';
 import AllTimeMoney from './pages/AllTimeMoney';
 import LeagueRules from './pages/LeagueRules';
+import History from './pages/History';
 
 function App() {
   return (
@@ -21,6 +22,7 @@ function App() {
             <Route path="qb/:qbId" element={<QBDetails />} />
             <Route path="admin" element={<Admin />} />
             <Route path="all-time" element={<AllTimeMoney />} />
+            <Route path="history" element={<History />} />
             <Route path="rules" element={<LeagueRules />} />
           </Route>
         </Routes>

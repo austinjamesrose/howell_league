@@ -1,23 +1,7 @@
+import { Link } from 'react-router-dom';
+import { moneyData, moneyYears as years } from '../data/leagueHistory';
+
 export default function AllTimeMoney() {
-  const moneyData = [
-    { team: 'Team Jar-Jar', 2025: 0, 2024: -65, 2023: 360, 2022: 330, 2021: 0, allTime: 625 },
-    { team: 'Team BMOC', 2025: 420, 2024: -65, 2023: -180, 2022: -55, 2021: 300, allTime: 420 },
-    { team: 'Team TK', 2025: -70, 2024: 390, 2023: -60, 2022: 0, 2021: -50, allTime: 210 },
-    { team: 'Team AP', 2025: -70, 2024: 0, 2023: 0, 2022: -55, 2021: -150, allTime: -275 },
-    { team: 'Team MOJO', 2025: -70, 2024: -195, 2023: -60, 2022: -55, 2021: -50, allTime: -430 },
-    { team: 'Team ROSE', 2025: -210, 2024: -65, 2023: -60, 2022: -165, 2021: -50, allTime: -550 },
-  ];
-
-  const years = [2025, 2024, 2023, 2022, 2021];
-
-  // League naming tradition: the season's worst QB lends their name to the
-  // league. Newest first. `namesake` is optional (the QB the name honors).
-  // TODO: fill in seasons 2021–2024 with the correct historical names.
-  const leagueNames = [
-    { season: 2026, name: 'AR15 League', namesake: 'Anthony Richardson' },
-    { season: 2025, name: 'Howell League', namesake: 'Sam Howell' },
-  ];
-
   const formatMoney = (amount) => {
     if (amount > 0) return `+$${amount}`;
     if (amount < 0) return `-$${Math.abs(amount)}`;
@@ -184,55 +168,18 @@ export default function AllTimeMoney() {
         </div>
       </div>
 
-      {/* League Names Through the Years */}
-      <div className="bg-dark-surface rounded-lg border border-border-subtle overflow-hidden">
-        <div className="bg-dark-elevated px-3 sm:px-6 py-4 border-b border-border-subtle">
-          <h2 className="font-oswald text-2xl font-bold text-white uppercase tracking-wide">
-            League Names Through the Years
-          </h2>
-          <p className="text-text-muted text-sm">
-            Tradition: each season's worst QB lends their name to the league
-          </p>
+      {/* Pointer to the History page */}
+      <Link
+        to="/history"
+        className="card-hover block bg-dark-surface rounded-lg border border-border-subtle px-3 sm:px-6 py-4 hover:border-gold/40"
+      >
+        <div className="font-oswald text-xl font-bold text-white uppercase tracking-wide">
+          League History <span className="text-gold">→</span>
         </div>
-        <div className="divide-y divide-border-subtle">
-          {leagueNames.map((entry, idx) => {
-            const isCurrent = idx === 0;
-            return (
-              <div
-                key={entry.season}
-                className={`flex items-center gap-4 px-3 sm:px-6 py-4 ${isCurrent ? 'bg-gold/5' : ''}`}
-              >
-                <span
-                  className={`font-mono text-lg font-bold w-16 shrink-0 ${
-                    isCurrent ? 'text-gold' : 'text-text-secondary'
-                  }`}
-                >
-                  {entry.season}
-                </span>
-                <div className="flex-1">
-                  <div
-                    className={`font-oswald font-semibold uppercase tracking-wide ${
-                      isCurrent ? 'text-gold' : 'text-white'
-                    }`}
-                  >
-                    {entry.name}
-                  </div>
-                  {entry.namesake && (
-                    <div className="text-text-muted text-xs font-mono">
-                      named for {entry.namesake}
-                    </div>
-                  )}
-                </div>
-                {isCurrent && (
-                  <span className="text-gold text-xs font-oswald uppercase tracking-widest px-2 py-1 bg-gold/10 rounded">
-                    Current
-                  </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+        <p className="text-text-muted text-sm">
+          Every league name, the quarterbacks who earned them, and who paid triple
+        </p>
+      </Link>
     </div>
   );
 }

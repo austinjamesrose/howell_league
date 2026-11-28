@@ -27,7 +27,7 @@ export default function LeagueRules() {
               1. League Name
             </h3>
             <p className="text-text-secondary">
-              The League shall be renamed after the previous season's worst rostered QB (who scored &gt; 0 points) following each Super Bowl.
+              The League shall be renamed after the previous season's worst rostered QB following each Super Bowl. Negative scores count. A QB who never took the field is not eligible.
             </p>
           </section>
 

@@ -1,6 +1,6 @@
 Bridgewater League Constitution
 1. League Name
-    1. Mond League shall be renamed after the previous season’s worst rostered QB (who scored > 0 points) following each Super Bowl.
+    1. Mond League shall be renamed after the previous season’s worst rostered QB following each Super Bowl. Negative scores count. A QB who never took the field is not eligible.
 2. League Dues: 
     1. League Dues are payable to the League Winner following each Super Bowl. 
     2. League Runner-Up need not pay League Dues. 

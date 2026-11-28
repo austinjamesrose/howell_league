@@ -392,6 +392,22 @@ def debug_nfl_columns(season: int = 2024):
     except Exception as e:
         return {"error": str(e)}
 
+@router.post("/seed-history/")
+def seed_history(db: Session = Depends(get_db)):
+    """
+    Load league history: 2021-2024 rosters, their NFL stats, wins, playoffs
+    and awards, plus every draft pick (2021-2026). Safe to run repeatedly.
+    Data lives in app/data/history.py.
+    """
+    from app.services.history import HistoryService
+
+    try:
+        return {"message": "League history seeded", **HistoryService.seed_history(db)}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to seed history: {str(e)}")
+
 @router.post("/seed-database/")
 def seed_database(season: int = 2026, db: Session = Depends(get_db)):
     """

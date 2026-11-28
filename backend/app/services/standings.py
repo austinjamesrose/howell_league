@@ -149,8 +149,11 @@ class StandingsService:
     @staticmethod
     def get_worst_qb(db: Session, season: int) -> Dict:
         """
-        Get the QB with the lowest points (> 0) for the season.
-        This is for the league name tradition (renaming after worst QB).
+        Get the lowest-scoring QB who played this season, negative totals
+        included. This is for the league name tradition (renaming after worst QB).
+
+        A QB who never took the field has no stat rows and scores 0.00; those
+        QBs are excluded so a healthy scratch can't win the name.
         """
         qbs = db.query(Quarterback).filter(Quarterback.season == season).all()
 
@@ -158,10 +161,12 @@ class StandingsService:
         lowest_points = float('inf')
 
         for qb in qbs:
-            total_points = StandingsService.get_qb_total_points(qb)
+            played = bool(qb.weekly_stats or qb.season_bonuses or qb.playoff_appearances)
+            if not played:
+                continue
 
-            # Only consider QBs with > 0 points
-            if total_points > 0 and total_points < lowest_points:
+            total_points = StandingsService.get_qb_total_points(qb)
+            if total_points < lowest_points:
                 lowest_points = total_points
                 worst_qb = {
                     "qb_id": qb.id,
