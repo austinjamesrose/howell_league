@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { api } from '../services/api';
+import { api, ADMIN_PASSWORD_KEY } from '../services/api';
 import { useSeason } from '../context/SeasonContext';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
@@ -54,8 +54,9 @@ export default function Admin() {
   });
 
   useEffect(() => {
-    const authStatus = sessionStorage.getItem('adminAuthenticated');
-    if (authStatus === 'true') {
+    // Older builds stored only a flag; admin calls now need the password itself.
+    sessionStorage.removeItem('adminAuthenticated');
+    if (sessionStorage.getItem(ADMIN_PASSWORD_KEY)) {
       setIsAuthenticated(true);
     }
   }, []);
@@ -87,7 +88,7 @@ export default function Admin() {
       });
 
       if (response.ok) {
-        sessionStorage.setItem('adminAuthenticated', 'true');
+        sessionStorage.setItem(ADMIN_PASSWORD_KEY, password);
         setIsAuthenticated(true);
         setPassword('');
       } else {
@@ -101,9 +102,20 @@ export default function Admin() {
   };
 
   const handleLogout = () => {
-    sessionStorage.removeItem('adminAuthenticated');
+    sessionStorage.removeItem(ADMIN_PASSWORD_KEY);
     setIsAuthenticated(false);
     setPassword('');
+  };
+
+  // A 401 from an admin call clears the stored password (see api.js); send the
+  // user back to the login form instead of showing a generic failure.
+  const showAdminError = (text) => {
+    if (!sessionStorage.getItem(ADMIN_PASSWORD_KEY)) {
+      setIsAuthenticated(false);
+      setAuthError('Your admin session expired. Log in again.');
+      return;
+    }
+    setMessage({ type: 'error', text });
   };
 
   const loadQBs = async () => {
@@ -133,7 +145,7 @@ export default function Admin() {
         prime_time_win: false,
       });
     } catch (err) {
-      setMessage({ type: 'error', text: 'Failed to add weekly stats' });
+      showAdminError('Failed to add weekly stats');
     }
   };
 
@@ -143,7 +155,7 @@ export default function Admin() {
       const result = await api.addBonus(bonusForm);
       setMessage({ type: 'success', text: result.message });
     } catch (err) {
-      setMessage({ type: 'error', text: 'Failed to add bonus' });
+      showAdminError('Failed to add bonus');
     }
   };
 
@@ -153,7 +165,7 @@ export default function Admin() {
       const result = await api.addPlayoffAppearance(playoffForm);
       setMessage({ type: 'success', text: result.message });
     } catch (err) {
-      setMessage({ type: 'error', text: 'Failed to add playoff appearance' });
+      showAdminError('Failed to add playoff appearance');
     }
   };
 
@@ -168,10 +180,7 @@ export default function Admin() {
         text: `${result.message} - Created: ${result.created}, Updated: ${result.updated}`
       });
     } catch (err) {
-      setMessage({
-        type: 'error',
-        text: `Failed to sync stats. The ${syncForm.season} season data may not be available yet.`
-      });
+      showAdminError(`Failed to sync stats. The ${syncForm.season} season data may not be available yet.`);
     } finally {
       setSyncing(false);
     }
@@ -188,7 +197,7 @@ export default function Admin() {
         text: `${result.message} - Wins synced: ${result.total_wins_synced} (${result.games_checked} games checked)`
       });
     } catch (err) {
-      setMessage({ type: 'error', text: 'Failed to sync wins.' });
+      showAdminError('Failed to sync wins.');
     } finally {
       setSyncing(false);
     }
@@ -205,7 +214,7 @@ export default function Admin() {
         text: `${result.message} - Wins synced: ${result.total_wins_synced}`
       });
     } catch (err) {
-      setMessage({ type: 'error', text: 'Failed to sync playoffs.' });
+      showAdminError('Failed to sync playoffs.');
     } finally {
       setSyncing(false);
     }
@@ -222,7 +231,7 @@ export default function Admin() {
         text: `${result.message} - POW: ${result.pow_awards}, POM: ${result.pom_awards}`
       });
     } catch (err) {
-      setMessage({ type: 'error', text: 'Failed to seed awards.' });
+      showAdminError('Failed to seed awards.');
     } finally {
       setSyncing(false);
     }
