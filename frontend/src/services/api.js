@@ -9,6 +9,29 @@ const handleResponse = async (response) => {
   return response.json();
 };
 
+// The admin page stores the admin password here after a successful login.
+export const ADMIN_PASSWORD_KEY = 'adminPassword';
+
+// Admin endpoints require the admin password as a bearer token.
+const adminPost = async (path, body) => {
+  const headers = {
+    Authorization: `Bearer ${sessionStorage.getItem(ADMIN_PASSWORD_KEY) || ''}`,
+  };
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: 'POST',
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (response.status === 401) {
+    // Stale or wrong password: force a fresh login on the next visit.
+    sessionStorage.removeItem(ADMIN_PASSWORD_KEY);
+  }
+  return handleResponse(response);
+};
+
 export const api = {
   // Standings
   getStandings: async (season = 2026) => {
@@ -50,58 +73,17 @@ export const api = {
   },
 
   // Admin
-  addWeeklyStat: async (statData) => {
-    const response = await fetch(`${API_BASE_URL}/api/admin/weekly-stats/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(statData),
-    });
-    return handleResponse(response);
-  },
+  addWeeklyStat: (statData) => adminPost('/api/admin/weekly-stats/', statData),
 
-  addBonus: async (bonusData) => {
-    const response = await fetch(`${API_BASE_URL}/api/admin/bonuses/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(bonusData),
-    });
-    return handleResponse(response);
-  },
+  addBonus: (bonusData) => adminPost('/api/admin/bonuses/', bonusData),
 
-  addPlayoffAppearance: async (playoffData) => {
-    const response = await fetch(`${API_BASE_URL}/api/admin/playoffs/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(playoffData),
-    });
-    return handleResponse(response);
-  },
+  addPlayoffAppearance: (playoffData) => adminPost('/api/admin/playoffs/', playoffData),
 
-  syncNFLStats: async (season = 2026) => {
-    const response = await fetch(`${API_BASE_URL}/api/admin/sync-stats/?season=${season}`, {
-      method: 'POST',
-    });
-    return handleResponse(response);
-  },
+  syncNFLStats: (season = 2026) => adminPost(`/api/admin/sync-stats/?season=${season}`),
 
-  syncQBWins: async (season = 2026) => {
-    const response = await fetch(`${API_BASE_URL}/api/admin/sync-wins/?season=${season}`, {
-      method: 'POST',
-    });
-    return handleResponse(response);
-  },
+  syncQBWins: (season = 2026) => adminPost(`/api/admin/sync-wins/?season=${season}`),
 
-  syncPlayoffs: async (season = 2026) => {
-    const response = await fetch(`${API_BASE_URL}/api/admin/sync-playoffs/?season=${season}`, {
-      method: 'POST',
-    });
-    return handleResponse(response);
-  },
+  syncPlayoffs: (season = 2026) => adminPost(`/api/admin/sync-playoffs/?season=${season}`),
 
-  seedAwards: async (season = 2026) => {
-    const response = await fetch(`${API_BASE_URL}/api/admin/seed-awards/?season=${season}`, {
-      method: 'POST',
-    });
-    return handleResponse(response);
-  },
+  seedAwards: (season = 2026) => adminPost(`/api/admin/seed-awards/?season=${season}`),
 };

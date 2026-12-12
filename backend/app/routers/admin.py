@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from app.database.config import get_db
@@ -9,30 +10,51 @@ from app.models.models import (
 from app.services.scoring import ScoringEngine
 from app.services.nfl_stats import NFLStatsService
 import os
+import secrets
 
-router = APIRouter(prefix="/api/admin", tags=["admin"])
+bearer = HTTPBearer(auto_error=False)
+
+
+def password_matches(candidate: str) -> bool:
+    """Compare against ADMIN_PASSWORD in constant time."""
+    admin_password = os.getenv("ADMIN_PASSWORD", "")
+    if not admin_password:
+        raise HTTPException(status_code=500, detail="Admin password not configured")
+    return secrets.compare_digest(candidate.encode(), admin_password.encode())
+
+
+def require_admin(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
+    """Reject requests that lack `Authorization: Bearer <ADMIN_PASSWORD>`."""
+    if credentials is None or not password_matches(credentials.credentials):
+        raise HTTPException(
+            status_code=401,
+            detail="Admin password required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+# Login check for the admin page. Everything else lives on `router`, which
+# requires the admin password on every request.
+public_router = APIRouter(prefix="/api/admin", tags=["admin"])
+router = APIRouter(
+    prefix="/api/admin", tags=["admin"], dependencies=[Depends(require_admin)]
+)
 
 class PasswordVerify(BaseModel):
     password: str
 
-@router.post("/verify-password/")
+@public_router.post("/verify-password/")
 def verify_admin_password(data: PasswordVerify):
     """
     Verify admin password for access to admin panel.
     Returns success if password matches environment variable.
     """
-    admin_password = os.getenv("ADMIN_PASSWORD", "")
-
-    if not admin_password:
-        raise HTTPException(status_code=500, detail="Admin password not configured")
-
-    if data.password == admin_password:
+    if password_matches(data.password):
         return {
             "success": True,
             "message": "Authentication successful"
         }
-    else:
-        raise HTTPException(status_code=401, detail="Invalid password")
+    raise HTTPException(status_code=401, detail="Invalid password")
 
 class WeeklyStatCreate(BaseModel):
     qb_id: int

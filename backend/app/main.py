@@ -42,6 +42,7 @@ app.add_middleware(
 app.include_router(standings.router)
 app.include_router(squads.router)
 app.include_router(quarterbacks.router)
+app.include_router(admin.public_router)
 app.include_router(admin.router)
 app.include_router(history.router)
 

@@ -24,9 +24,14 @@ def current_season(now):
     return now.year if now.month >= 3 else now.year - 1
 
 
-def post(path, season):
+def post(path, season, password):
     url = f"{API_URL}{path}?season={season}"
-    req = urllib.request.Request(url, method="POST", data=b"")
+    req = urllib.request.Request(
+        url,
+        method="POST",
+        data=b"",
+        headers={"Authorization": f"Bearer {password}"},
+    )
     with urllib.request.urlopen(req, timeout=300) as resp:
         return json.loads(resp.read())
 
@@ -42,12 +47,17 @@ def main():
         print(f"{now:%Y-%m-%d %H:%M %Z}: off-season, skipping")
         return 0
 
+    password = os.getenv("ADMIN_PASSWORD")
+    if not password:
+        print("ADMIN_PASSWORD is not set; the admin API requires it", file=sys.stderr)
+        return 1
+
     season = current_season(now)
     print(f"{now:%Y-%m-%d %H:%M %Z}: syncing {season} season")
     try:
-        print("stats:", post("/api/admin/sync-stats/", season))
-        print("wins:", post("/api/admin/sync-wins/", season))
-        print("teams:", post("/api/admin/sync-teams/", season))
+        print("stats:", post("/api/admin/sync-stats/", season, password))
+        print("wins:", post("/api/admin/sync-wins/", season, password))
+        print("teams:", post("/api/admin/sync-teams/", season, password))
     except Exception as e:
         print(f"sync failed: {e}", file=sys.stderr)
         return 1
