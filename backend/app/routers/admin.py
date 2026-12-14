@@ -149,7 +149,10 @@ def add_season_bonus(bonus_data: SeasonBonusCreate, db: Session = Depends(get_db
         SeasonBonus.bonus_type == bonus_type
     ).first()
 
-    if existing_bonus:
+    # Player of the Week/Month can be won many times in a season; the
+    # MVP finishes and Rookie of the Year can only be won once.
+    repeatable = {BonusType.CONF_POW, BonusType.CONF_POM}
+    if existing_bonus and bonus_type not in repeatable:
         raise HTTPException(status_code=400, detail="This bonus already exists for this QB")
 
     # Create bonus
@@ -266,19 +269,19 @@ def sync_nfl_teams(season: int = 2026, db: Session = Depends(get_db)):
 @router.post("/sync-playoffs/")
 def sync_playoff_wins(season: int = 2026, db: Session = Depends(get_db)):
     """
-    Sync playoff WINS from NFL game results.
-    Creates PlayoffAppearance entries for QBs who WON in each round.
+    Sync playoff appearances from NFL game results.
+    Credits the starting QB on BOTH teams in each playoff round (rule 8.4).
 
-    Points per playoff WIN:
+    Points per appearance (cumulative):
     - Wild Card: 3 points
     - Divisional: 6 points
     - Conference Championship: 10 points
-    - Super Bowl: 15 points (+25 bonus)
+    - Super Bowl: 15 points (+25 for the winner)
     """
     try:
         result = NFLStatsService.sync_playoff_appearances(db, season)
         return {
-            "message": f"Successfully synced playoff wins for {season}",
+            "message": f"Successfully synced playoff appearances for {season}",
             **result
         }
     except Exception as e:
@@ -293,10 +296,9 @@ def seed_awards(season: int = 2026, db: Session = Depends(get_db)):
     Only affects CONF_POW and CONF_POM bonuses - does NOT touch other stats.
     Safe to run multiple times (clears and re-adds POW/POM awards).
 
-    NOTE: The award lists below are 2025-season data. They are only applied
-    when seeding the 2025 season, so running this for another season simply
-    clears that season's POW/POM bonuses without adding the (wrong) 2025 data.
-    Add a new season's award list here when that data becomes available.
+    NOTE: Each season's award lists are only applied when seeding that
+    season; running this for a season with no list clears its POW/POM
+    bonuses. Add a season's awards below as they are announced.
     """
     # Award data by season. Add new seasons here as data becomes available.
     # 2025 Players of the Week - 10 points each (CONF_POW)
@@ -330,10 +332,36 @@ def seed_awards(season: int = 2026, db: Session = Depends(get_db)):
         {"name": "Matthew Stafford", "month": "December"},
     ]
 
-    # Select the award data for the requested season. Only 2025 data exists;
-    # other seasons get empty lists so we never apply 2025 awards elsewhere.
+    # 2026 AFC/NFC Offensive Players of the Week, rostered QBs only, from
+    # nfl.com's weekly announcements and Wikipedia's 2026 NFL season page.
+    # Add each week's winners here after the NFL announces them (Wednesdays).
+    players_of_week_2026 = [
+        {"name": "Josh Allen", "week": 2},
+        {"name": "Brock Purdy", "week": 2},
+        {"name": "Drake Maye", "week": 4},
+        {"name": "C.J. Stroud", "week": 6},
+        {"name": "Caleb Williams", "week": 6},
+        {"name": "Joe Burrow", "week": 7},
+        {"name": "Michael Penix Jr.", "week": 7},
+        {"name": "C.J. Stroud", "week": 9},
+        {"name": "Jordan Love", "week": 9},
+        {"name": "Joe Burrow", "week": 10},
+        {"name": "Brock Purdy", "week": 11},
+        {"name": "Shedeur Sanders", "week": 13},
+    ]
+
+    # 2026 AFC/NFC Offensive Players of the Month, rostered QBs only
+    players_of_month_2026 = [
+        {"name": "Brock Purdy", "month": "September"},
+        {"name": "Drake Maye", "month": "October"},
+        {"name": "Joe Burrow", "month": "November"},
+    ]
+
+    # Select the award data for the requested season. Seasons with no list
+    # get empty lists so one season's awards are never applied to another.
     awards_by_season = {
         2025: (players_of_week_2025, players_of_month_2025),
+        2026: (players_of_week_2026, players_of_month_2026),
     }
     players_of_week, players_of_month = awards_by_season.get(season, ([], []))
 

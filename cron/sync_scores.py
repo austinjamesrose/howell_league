@@ -1,8 +1,8 @@
 """
 Weekly score sync, run by the Railway cron service "score-sync".
 
-Calls the backend's sync endpoints in order: season stats, QB wins, then
-each rostered QB's current NFL team.
+Calls the backend's sync endpoints in order: season stats, QB wins, each
+rostered QB's current NFL team, then playoff appearances.
 Railway cron runs in UTC, so the service is scheduled at both 12:00 and 13:00
 UTC on Tuesdays and this script only proceeds when it is 8 AM in New York.
 That keeps the run at 8 AM Eastern through daylight saving changes.
@@ -58,6 +58,8 @@ def main():
         print("stats:", post("/api/admin/sync-stats/", season, password))
         print("wins:", post("/api/admin/sync-wins/", season, password))
         print("teams:", post("/api/admin/sync-teams/", season, password))
+        # No completed playoff games until January, so this is a no-op before then.
+        print("playoffs:", post("/api/admin/sync-playoffs/", season, password))
     except Exception as e:
         print(f"sync failed: {e}", file=sys.stderr)
         return 1
