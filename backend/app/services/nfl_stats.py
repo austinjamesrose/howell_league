@@ -104,6 +104,8 @@ class NFLStatsService:
             rushing_yards = int(row.get('rushing_yards', 0) or 0)
             passing_tds = int(row.get('passing_tds', 0) or 0)
             rushing_tds = int(row.get('rushing_tds', 0) or 0)
+            # The rules count passing, rushing and receiving TDs (trick plays)
+            receiving_tds = int(row.get('receiving_tds', 0) or 0)
             interceptions = int(row.get('passing_interceptions', 0) or 0)
             # Count every lost fumble (sacks, runs and the rare reception)
             fumbles_lost = sum(
@@ -120,6 +122,7 @@ class NFLStatsService:
                 existing_stat.rushing_yards = rushing_yards
                 existing_stat.passing_tds = passing_tds
                 existing_stat.rushing_tds = rushing_tds
+                existing_stat.receiving_tds = receiving_tds
                 existing_stat.interceptions = interceptions
                 existing_stat.fumbles = fumbles_lost
                 # Note: game_won field is per-game, so we'll use manual entry for wins
@@ -135,6 +138,7 @@ class NFLStatsService:
                     rushing_yards=rushing_yards,
                     passing_tds=passing_tds,
                     rushing_tds=rushing_tds,
+                    receiving_tds=receiving_tds,
                     interceptions=interceptions,
                     fumbles=fumbles_lost,
                     game_won=False  # Will be updated manually for win totals
