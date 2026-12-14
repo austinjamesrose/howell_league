@@ -104,6 +104,8 @@ class NFLStatsService:
             rushing_yards = int(row.get('rushing_yards', 0) or 0)
             passing_tds = int(row.get('passing_tds', 0) or 0)
             rushing_tds = int(row.get('rushing_tds', 0) or 0)
+            # The rules count passing, rushing and receiving TDs (trick plays)
+            receiving_tds = int(row.get('receiving_tds', 0) or 0)
             interceptions = int(row.get('passing_interceptions', 0) or 0)
             # Count every lost fumble (sacks, runs and the rare reception)
             fumbles_lost = sum(
@@ -120,6 +122,7 @@ class NFLStatsService:
                 existing_stat.rushing_yards = rushing_yards
                 existing_stat.passing_tds = passing_tds
                 existing_stat.rushing_tds = rushing_tds
+                existing_stat.receiving_tds = receiving_tds
                 existing_stat.interceptions = interceptions
                 existing_stat.fumbles = fumbles_lost
                 # Note: game_won field is per-game, so we'll use manual entry for wins
@@ -135,6 +138,7 @@ class NFLStatsService:
                     rushing_yards=rushing_yards,
                     passing_tds=passing_tds,
                     rushing_tds=rushing_tds,
+                    receiving_tds=receiving_tds,
                     interceptions=interceptions,
                     fumbles=fumbles_lost,
                     game_won=False  # Will be updated manually for win totals
@@ -302,27 +306,23 @@ class NFLStatsService:
     @staticmethod
     def sync_playoff_appearances(db: Session, season: int) -> Dict:
         """
-        Sync playoff WINS from NFL schedule/game results.
-        Creates PlayoffAppearance entries for QBs who WON in each round.
+        Sync playoff APPEARANCES from NFL schedule/game results.
 
-        Points per playoff WIN:
+        League rules 8.2.15-8.2.19 and 8.4: appearance points go to the QB
+        who STARTS in each playoff round, for both teams, win or lose, and
+        they are cumulative. The Super Bowl winner's starter also gets the
+        25-point Super Bowl Win bonus.
+
+        Points per appearance:
         - Wild Card: 3 points
         - Divisional: 6 points
         - Conference Championship: 10 points
-        - Super Bowl: 15 points (+25 bonus for winning)
+        - Super Bowl: 15 points (+25 for the winner)
 
-        Args:
-            db: Database session
-            season: Season year
-
-        Returns:
-            Summary of synced playoff wins
+        Existing rows are corrected in place, so re-running is safe.
         """
-        # Load schedule data for the season
-        schedules = nfl.load_schedules(seasons=[season])
-        schedules_df = schedules.to_pandas()
+        schedules_df = nfl.load_schedules(seasons=[season]).to_pandas()
 
-        # Map NFL game_type to our PlayoffRound enum
         game_type_map = {
             'WC': PlayoffRound.WILD_CARD,
             'DIV': PlayoffRound.DIVISIONAL,
@@ -330,77 +330,62 @@ class NFLStatsService:
             'SB': PlayoffRound.SUPER_BOWL,
         }
 
-        # Filter to completed playoff games only
+        # Completed playoff games only
         playoff_games = schedules_df[
             (schedules_df['home_score'].notna()) &
-            (schedules_df['game_type'].isin(['WC', 'DIV', 'CON', 'SB']))
+            (schedules_df['game_type'].isin(list(game_type_map)))
         ]
 
-        # Get rostered QB name mapping
         qb_map = NFLStatsService._get_qb_name_map(db, season)
 
-        wins_synced = 0
-        wins_created = 0
-        wins_skipped = 0
+        created = 0
+        updated = 0
+        unchanged = 0
 
         for _, game in playoff_games.iterrows():
-            game_type = game['game_type']
-            playoff_round = game_type_map.get(game_type)
+            playoff_round = game_type_map[game['game_type']]
+            home_won = game['home_score'] > game['away_score']
 
-            if not playoff_round:
-                continue
+            for side, won in (('home', home_won), ('away', not home_won)):
+                qb_name = game[f'{side}_qb_name']
+                if not qb_name or qb_name not in qb_map:
+                    continue
+                qb = qb_map[qb_name]
 
-            home_score = game['home_score']
-            away_score = game['away_score']
+                won_super_bowl = playoff_round == PlayoffRound.SUPER_BOWL and bool(won)
+                points = ScoringEngine.get_playoff_points(playoff_round, won_super_bowl)
 
-            # Determine the winning QB only
-            if home_score > away_score:
-                winning_qb_name = game['home_qb_name']
-            elif away_score > home_score:
-                winning_qb_name = game['away_qb_name']
-            else:
-                # Tie (shouldn't happen in playoffs)
-                continue
+                existing = db.query(PlayoffAppearance).filter(
+                    PlayoffAppearance.qb_id == qb.id,
+                    PlayoffAppearance.season == season,
+                    PlayoffAppearance.round == playoff_round
+                ).first()
 
-            # Check if winning QB is on our roster
-            if not winning_qb_name or winning_qb_name not in qb_map:
-                continue
+                if existing:
+                    if existing.points == points and existing.won_super_bowl == won_super_bowl:
+                        unchanged += 1
+                    else:
+                        existing.points = points
+                        existing.won_super_bowl = won_super_bowl
+                        updated += 1
+                    continue
 
-            qb = qb_map[winning_qb_name]
-
-            # Super Bowl win gets the extra 25 point bonus
-            won_super_bowl = (playoff_round == PlayoffRound.SUPER_BOWL)
-
-            # Check if playoff win already exists
-            existing = db.query(PlayoffAppearance).filter(
-                PlayoffAppearance.qb_id == qb.id,
-                PlayoffAppearance.season == season,
-                PlayoffAppearance.round == playoff_round
-            ).first()
-
-            if existing:
-                wins_skipped += 1
-                continue
-
-            # Create new playoff win entry
-            points = ScoringEngine.get_playoff_points(playoff_round, won_super_bowl)
-            appearance = PlayoffAppearance(
-                qb_id=qb.id,
-                season=season,
-                round=playoff_round,
-                won_super_bowl=won_super_bowl,
-                points=points
-            )
-            db.add(appearance)
-            wins_created += 1
-            wins_synced += 1
+                db.add(PlayoffAppearance(
+                    qb_id=qb.id,
+                    season=season,
+                    round=playoff_round,
+                    won_super_bowl=won_super_bowl,
+                    points=points
+                ))
+                created += 1
 
         db.commit()
 
         return {
             "season": season,
-            "total_wins_synced": wins_synced,
-            "created": wins_created,
-            "skipped_existing": wins_skipped,
+            "total_appearances_synced": created + updated,
+            "created": created,
+            "updated": updated,
+            "unchanged": unchanged,
             "playoff_games_checked": len(playoff_games)
         }

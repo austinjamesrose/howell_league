@@ -207,7 +207,7 @@ export default function Admin() {
     e.preventDefault();
     try {
       setSyncing(true);
-      setMessage({ type: 'info', text: `Syncing playoff wins for ${syncForm.season}...` });
+      setMessage({ type: 'info', text: `Syncing playoff appearances for ${syncForm.season}...` });
       const result = await api.syncPlayoffs(syncForm.season);
       setMessage({
         type: 'success',
@@ -401,7 +401,7 @@ export default function Admin() {
                     syncing ? 'bg-text-muted cursor-not-allowed text-dark-primary' : 'bg-purple-600 hover:bg-purple-700 text-white'
                   }`}
                 >
-                  {syncing ? 'Syncing...' : 'Sync Playoff Wins'}
+                  {syncing ? 'Syncing...' : 'Sync Playoff Appearances'}
                 </button>
 
                 <button
@@ -423,7 +423,7 @@ export default function Admin() {
                 <ul className="text-sm text-text-secondary space-y-1">
                   <li>• <strong className="text-white">Sync Stats:</strong> Fetches yards, TDs, INTs, fumbles</li>
                   <li>• <strong className="text-white">Sync Wins:</strong> Credits wins to starting QBs</li>
-                  <li>• <strong className="text-white">Sync Playoffs:</strong> Credits playoff wins</li>
+                  <li>• <strong className="text-white">Sync Playoffs:</strong> Credits each playoff starter, win or lose</li>
                   <li>• <strong className="text-white">Seed Awards:</strong> Adds POW/POM bonuses</li>
                 </ul>
               </div>
