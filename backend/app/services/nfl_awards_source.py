@@ -48,6 +48,13 @@ PLAYER_CARD = re.compile(
     r"(?P<name>[A-Z][A-Za-z.'\-]*(?:\s+[A-Z][A-Za-z.'\-]*){1,3})\s+"
     r"(?P<team>[A-Z]{2,3})\s+(?P<pos>QB|RB|FB|WR|TE|OL|OT|OG|C|G|T|K|P)\b"
 )
+POSITIONS = r"QB|RB|FB|WR|TE|OL|OT|OG|C|G|T|K|P"
+# Some cards leave the position off ("Brock Purdy SF"). Used only when the full
+# pattern finds nothing: shortest name, then a team code that isn't a position.
+PLAYER_CARD_NO_POSITION = re.compile(
+    r"(?P<name>[A-Z][A-Za-z.'\-]*(?:\s+[A-Z][A-Za-z.'\-]*){1,3}?)\s+"
+    r"(?P<team>(?!(?:" + POSITIONS + r")\b)[A-Z]{2,3})\b"
+)
 ARTICLE_TITLE = re.compile(r"Players\s+of\s+the\s+(Week|Month)", re.I)
 
 Fetcher = Callable[[str], str]
@@ -258,7 +265,8 @@ def parse_article(html: str, url: str) -> Tuple[List[AwardAnnouncement], List[st
             following.append(text2)
             if len(following) >= 6:
                 break
-        card = PLAYER_CARD.search(" ".join(following))
+        card_text = " ".join(following)
+        card = PLAYER_CARD.search(card_text) or PLAYER_CARD_NO_POSITION.search(card_text)
         if not card:
             problems.append(f"{url}: couldn't read the winner under '{text}'")
             continue
@@ -274,7 +282,7 @@ def parse_article(html: str, url: str) -> Tuple[List[AwardAnnouncement], List[st
             conference=conference,
             player_name=card.group("name").strip(),
             team=card.group("team"),
-            position=card.group("pos"),
+            position=card.groupdict().get("pos") or "",
             source_url=url,
         ))
     return announcements, problems
@@ -324,5 +332,8 @@ def normalize_name(name: str) -> str:
 
 
 def iter_qb_winners(announcements: Iterable[AwardAnnouncement]) -> Iterable[AwardAnnouncement]:
-    """Only quarterbacks score in this league."""
-    return (a for a in announcements if a.position == "QB")
+    """
+    Only quarterbacks score in this league. A winner whose card gave no
+    position is kept too: only rostered QBs get points, so the roster decides.
+    """
+    return (a for a in announcements if a.position in ("QB", ""))
