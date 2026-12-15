@@ -68,6 +68,28 @@ class SeasonBonus(Base):
 
     quarterback = relationship("Quarterback", back_populates="season_bonuses")
 
+class AwardWinner(Base):
+    """
+    One AFC/NFC Offensive Player of the Week or Month won by a rostered QB.
+
+    This is the record of which week or month each CONF_POW/CONF_POM bonus is
+    for, which season_bonuses can't say. The award sync uses it so the same
+    award is never counted twice, whether it was entered by hand (the seeded
+    lists) or found on NFL.com.
+    """
+    __tablename__ = "award_winners"
+    __table_args__ = (
+        UniqueConstraint("season", "award", "period", "qb_name", name="uq_award_winner"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    season = Column(Integer, nullable=False, index=True)
+    award = Column(String, nullable=False)       # "CONF_POW" or "CONF_POM"
+    period = Column(String, nullable=False)      # week number ("14") or month ("November")
+    qb_name = Column(String, nullable=False)     # rostered QB's name, as on the roster
+    conference = Column(String, nullable=True)   # "AFC" / "NFC"
+    source = Column(String, nullable=False)      # "manual" or the NFL.com article URL
+
 class PlayoffRound(str, enum.Enum):
     WILD_CARD = "WILD_CARD"
     DIVISIONAL = "DIVISIONAL"

@@ -291,147 +291,60 @@ def sync_playoff_wins(season: int = 2026, db: Session = Depends(get_db)):
 def seed_awards(season: int = 2026, db: Session = Depends(get_db)):
     """
     Seed Player of the Week and Player of the Month awards for the season.
-    Data sourced from Pro-Football-Reference.com.
 
-    Only affects CONF_POW and CONF_POM bonuses - does NOT touch other stats.
-    Safe to run multiple times (clears and re-adds POW/POM awards).
+    Records the hand-entered lists in app/data/awards.py, then rebuilds the
+    season's POW/POM points from every recorded award, including the ones
+    the award sync found on NFL.com. Safe to run multiple times.
 
-    NOTE: Each season's award lists are only applied when seeding that
-    season; running this for a season with no list clears its POW/POM
-    bonuses. Add a season's awards below as they are announced.
+    New winners don't need adding by hand: the award sync (/sync-awards/,
+    run by the score-sync cron) picks them up from NFL.com.
     """
-    # Award data by season. Add new seasons here as data becomes available.
-    # 2025 Players of the Week - 10 points each (CONF_POW)
-    players_of_week_2025 = [
-        # AFC
-        {"name": "Josh Allen", "week": 1},
-        {"name": "Josh Allen", "week": 11},
-        {"name": "Josh Allen", "week": 14},
-        {"name": "Patrick Mahomes", "week": 4},
-        {"name": "Patrick Mahomes", "week": 6},
-        {"name": "C.J. Stroud", "week": 5},
-        {"name": "Lamar Jackson", "week": 9},
-        {"name": "Drake Maye", "week": 13},
-        {"name": "Trevor Lawrence", "week": 15},
-        {"name": "Joe Burrow", "week": 16},
-        # NFC
-        {"name": "J.J. McCarthy", "week": 1},
-        {"name": "Jared Goff", "week": 2},
-        {"name": "Caleb Williams", "week": 3},
-        {"name": "Jordan Love", "week": 8},
-        {"name": "Jordan Love", "week": 13},
-        {"name": "Bryce Young", "week": 11},
-        {"name": "Brock Purdy", "week": 16},
-        {"name": "Matthew Stafford", "week": 18},
-    ]
+    from app.data.awards import PLAYERS_OF_MONTH, PLAYERS_OF_WEEK
+    from app.models.models import AwardWinner
+    from app.services.awards import AwardsService
 
-    # 2025 Players of the Month - 20 points each (CONF_POM)
-    players_of_month_2025 = [
-        {"name": "Trevor Lawrence", "month": "December"},
-        {"name": "Matthew Stafford", "month": "November"},
-        {"name": "Matthew Stafford", "month": "December"},
-    ]
+    # Rebuilding a season with no recorded awards would wipe its POW/POM
+    # points (e.g. history seasons, whose awards come from /seed-history/).
+    has_awards = (season in PLAYERS_OF_WEEK or season in PLAYERS_OF_MONTH
+                  or db.query(AwardWinner).filter(AwardWinner.season == season).count())
+    if not has_awards:
+        raise HTTPException(status_code=400, detail=f"No POW/POM award list for {season}")
 
-    # 2026 AFC/NFC Offensive Players of the Week, rostered QBs only, from
-    # nfl.com's weekly announcements and Wikipedia's 2026 NFL season page.
-    # Add each week's winners here after the NFL announces them (Wednesdays).
-    players_of_week_2026 = [
-        {"name": "Josh Allen", "week": 2},
-        {"name": "Brock Purdy", "week": 2},
-        {"name": "Drake Maye", "week": 4},
-        {"name": "C.J. Stroud", "week": 6},
-        {"name": "Caleb Williams", "week": 6},
-        {"name": "Joe Burrow", "week": 7},
-        {"name": "Michael Penix Jr.", "week": 7},
-        {"name": "C.J. Stroud", "week": 9},
-        {"name": "Jordan Love", "week": 9},
-        {"name": "Joe Burrow", "week": 10},
-        {"name": "Brock Purdy", "week": 11},
-        {"name": "Shedeur Sanders", "week": 13},
-    ]
-
-    # 2026 AFC/NFC Offensive Players of the Month, rostered QBs only
-    players_of_month_2026 = [
-        {"name": "Brock Purdy", "month": "September"},
-        {"name": "Drake Maye", "month": "October"},
-        {"name": "Joe Burrow", "month": "November"},
-    ]
-
-    # Select the award data for the requested season. Seasons with no list
-    # get empty lists so one season's awards are never applied to another.
-    awards_by_season = {
-        2025: (players_of_week_2025, players_of_month_2025),
-        2026: (players_of_week_2026, players_of_month_2026),
-    }
-    players_of_week, players_of_month = awards_by_season.get(season, ([], []))
-
-    # Clear existing POW/POM bonuses for the season
-    db.query(SeasonBonus).filter(
-        SeasonBonus.season == season,
-        SeasonBonus.bonus_type.in_([BonusType.CONF_POW, BonusType.CONF_POM])
-    ).delete(synchronize_session=False)
-    db.commit()
-
-    pow_count = 0
-    pom_count = 0
-    pow_points = 0
-    pom_points = 0
-    team_points = {}
-
-    # Add Players of the Week
-    for award in players_of_week:
-        qb = db.query(Quarterback).filter(
-            Quarterback.name == award["name"],
-            Quarterback.season == season
-        ).first()
-
-        if qb:
-            bonus = SeasonBonus(
-                qb_id=qb.id,
-                season=season,
-                bonus_type=BonusType.CONF_POW,
-                points=10.0
-            )
-            db.add(bonus)
-            pow_count += 1
-            pow_points += 10
-
-            if qb.squad:
-                team_points[qb.squad.name] = team_points.get(qb.squad.name, 0) + 10
-
-    # Add Players of the Month
-    for award in players_of_month:
-        qb = db.query(Quarterback).filter(
-            Quarterback.name == award["name"],
-            Quarterback.season == season
-        ).first()
-
-        if qb:
-            bonus = SeasonBonus(
-                qb_id=qb.id,
-                season=season,
-                bonus_type=BonusType.CONF_POM,
-                points=20.0
-            )
-            db.add(bonus)
-            pom_count += 1
-            pom_points += 20
-
-            if qb.squad:
-                team_points[qb.squad.name] = team_points.get(qb.squad.name, 0) + 20
-
-    db.commit()
-
+    manual = AwardsService.seed_manual(db, season)
+    points = AwardsService.rebuild_bonuses(db, season)
     return {
         "message": f"Awards seeded successfully for {season}",
-        "pow_awards": pow_count,
-        "pow_points": pow_points,
-        "pom_awards": pom_count,
-        "pom_points": pom_points,
-        "total_awards": pow_count + pom_count,
-        "total_points": pow_points + pom_points,
-        "points_by_team": team_points
+        "pow_awards": points["pow_awards"],
+        "pom_awards": points["pom_awards"],
+        "total_awards": points["pow_awards"] + points["pom_awards"],
+        "total_points": points["points"],
+        "points_by_qb": points["points_by_qb"],
+        "new_manual_awards_recorded": manual["recorded"],
+        "manual_names_not_on_roster": manual["not_on_roster"],
     }
+
+@router.post("/sync-awards/")
+def sync_awards(season: int = 2026, full: bool = False, dry_run: bool = False,
+                db: Session = Depends(get_db)):
+    """
+    Pick up new AFC/NFC Offensive Players of the Week and Month from NFL.com.
+
+    Only rostered QBs score. Each award is recorded once with its week or
+    month, so repeating this never double counts, and awards already seeded
+    by hand are recognised. Reads the current and previous month's NFL.com
+    articles; full=true reads the whole season. dry_run=true shows what it
+    would add without changing anything.
+
+    If NFL.com can't be read, nothing changes and the problems are listed in
+    the response; the call itself still succeeds so the score sync carries on.
+    """
+    from app.services.awards import AwardsService
+
+    try:
+        return AwardsService.sync_from_nfl(db, season, full=full, dry_run=dry_run)
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to sync awards: {str(e)}")
 
 
 @router.get("/debug-nfl-columns/")

@@ -1,14 +1,25 @@
 # Weekly score sync
 
 Railway cron service `score-sync` (root directory `/cron`) runs
-`python sync_scores.py` on schedule `0 12,13 * * 2` (Tuesdays, UTC). The script
-only syncs at 8 AM America/New_York, so exactly one of the two runs does the
-work whether daylight saving is in effect or not. It skips March through August.
+`python sync_scores.py`. Railway cron runs in UTC, so each run is scheduled at
+both possible UTC hours and the script only does the work when the time in New
+York matches. It skips March through August.
 
-It calls `/api/admin/sync-stats/`, `/api/admin/sync-wins/`,
-`/api/admin/sync-teams/` and `/api/admin/sync-playoffs/` for the current
-season. Both are safe to repeat. Set `FORCE_SYNC=1` to run it outside the window,
-and `API_URL` to point it at another backend.
+- **Tuesday 8 AM Eastern, full sync:** calls `/api/admin/sync-stats/`,
+  `/api/admin/sync-wins/`, `/api/admin/sync-teams/`, `/api/admin/sync-playoffs/`
+  and `/api/admin/sync-awards/` for the current season.
+- **Wednesday and Thursday 6 PM Eastern, awards only:** calls
+  `/api/admin/sync-awards/`, which adds the AFC/NFC Offensive Player of the
+  Week and Month points for rostered QBs from NFL.com's announcements.
+
+Schedule for both: `0 12,13,22,23 * * 2,3,4`. With the older Tuesday-only
+schedule (`0 12,13 * * 2`) the awards are still picked up, on the following
+Tuesday.
+
+Every endpoint is safe to repeat. If NFL.com hasn't posted an announcement yet,
+or can't be read, the award step logs the problem and changes nothing, and the
+rest of the sync carries on. Set `FORCE_SYNC=1` to run the full sync outside its
+window, and `API_URL` to point it at another backend.
 
 The admin endpoints require the admin password, so the service needs an
 `ADMIN_PASSWORD` variable equal to the backend's. Set it as a Railway reference

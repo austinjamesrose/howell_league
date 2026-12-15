@@ -1,11 +1,19 @@
 """
 Weekly score sync, run by the Railway cron service "score-sync".
 
-Calls the backend's sync endpoints in order: season stats, QB wins, each
-rostered QB's current NFL team, then playoff appearances.
-Railway cron runs in UTC, so the service is scheduled at both 12:00 and 13:00
-UTC on Tuesdays and this script only proceeds when it is 8 AM in New York.
-That keeps the run at 8 AM Eastern through daylight saving changes.
+Tuesday 8 AM Eastern: the full sync. Calls the backend's sync endpoints in
+order: season stats, QB wins, each rostered QB's current NFL team, playoff
+appearances, then Player of the Week/Month awards from NFL.com.
+
+Wednesday and Thursday 6 PM Eastern: awards only. The NFL announces the
+Players of the Week on Wednesday and the Players of the Month early in the
+following month (usually a Thursday), so these runs add the points the same
+day. Thursday's run also catches a Wednesday announcement that came late.
+
+Railway cron runs in UTC, so the service is scheduled at both hours of each
+pair (12 and 13 UTC, 22 and 23 UTC) and this script only proceeds when the
+time in New York matches. That keeps the runs on Eastern time through
+daylight saving changes; the other runs exit straight away.
 """
 import json
 import os
@@ -15,8 +23,10 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 API_URL = os.getenv("API_URL", "https://howellleague-production.up.railway.app").rstrip("/")
-LOCAL_HOUR = 8
 EASTERN = ZoneInfo("America/New_York")
+# (weekday, hour) in New York -> what to run. Monday is 0.
+FULL_SYNC = (1, 8)                  # Tuesday 8 AM
+AWARDS_ONLY = {(2, 18), (3, 18)}    # Wednesday and Thursday 6 PM
 
 
 def current_season(now):
@@ -36,12 +46,35 @@ def post(path, season, password):
         return json.loads(resp.read())
 
 
+def sync_awards(season, password):
+    """
+    Award step. Never raises: NFL.com being late or unreadable is reported in
+    the response's "problems" and logged here, and the rest of the sync goes on.
+    Returns False only if the backend call itself failed.
+    """
+    try:
+        result = post("/api/admin/sync-awards/", season, password)
+    except Exception as e:
+        print(f"awards sync failed: {e}", file=sys.stderr)
+        return False
+    new = result.get("new_awards", [])
+    print(f"awards: {len(new)} new", [f"{a['qb']} {a['award']} {a['period']}" for a in new])
+    for problem in result.get("problems", []):
+        print(f"awards problem: {problem}", file=sys.stderr)
+    return True
+
+
 def main():
     now = datetime.now(EASTERN)
     force = os.getenv("FORCE_SYNC") == "1"
+    slot = (now.weekday(), now.hour)
 
-    if not force and now.hour != LOCAL_HOUR:
-        print(f"{now:%Y-%m-%d %H:%M %Z}: not {LOCAL_HOUR} AM Eastern, skipping")
+    if force or slot == FULL_SYNC:
+        mode = "full"
+    elif slot in AWARDS_ONLY:
+        mode = "awards"
+    else:
+        print(f"{now:%a %Y-%m-%d %H:%M %Z}: not a sync time, skipping")
         return 0
     if not force and 3 <= now.month <= 8:
         print(f"{now:%Y-%m-%d %H:%M %Z}: off-season, skipping")
@@ -53,7 +86,10 @@ def main():
         return 1
 
     season = current_season(now)
-    print(f"{now:%Y-%m-%d %H:%M %Z}: syncing {season} season")
+    print(f"{now:%Y-%m-%d %H:%M %Z}: {mode} sync for {season} season")
+    if mode == "awards":
+        return 0 if sync_awards(season, password) else 1
+
     try:
         print("stats:", post("/api/admin/sync-stats/", season, password))
         print("wins:", post("/api/admin/sync-wins/", season, password))
@@ -62,8 +98,10 @@ def main():
         print("playoffs:", post("/api/admin/sync-playoffs/", season, password))
     except Exception as e:
         print(f"sync failed: {e}", file=sys.stderr)
+        # Still try the awards; they don't depend on the stats.
+        sync_awards(season, password)
         return 1
-    return 0
+    return 0 if sync_awards(season, password) else 1
 
 
 if __name__ == "__main__":
