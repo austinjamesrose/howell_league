@@ -119,3 +119,34 @@ def test_normalize_name():
     assert n("C. J. Stroud") == n("C.J. Stroud") == "cjstroud"
     assert n("Michael Penix Jr.") == n("Michael Penix") == "michaelpenix"
     assert n("J.J. McCarthy") == n("JJ McCarthy")
+
+
+def test_card_without_a_position():
+    # NFL.com's Week 11 article lists the NFC winner as "Brock Purdy SF" with no position.
+    html = (
+        '<meta name="description" content="Players of the Week for Week 11.">'
+        "<h3>AFC Offensive Player of the Week</h3>"
+        "<div><a>Jonah Coleman</a> <span>DEN</span> <span>RB</span></div>"
+        "<h3>NFC Offensive Player of the Week</h3>"
+        "<div><a>Brock Purdy</a> <span>SF</span></div>"
+        "<p>For the second time this season, Purdy's earned NFC Offensive Player of the Week.</p>"
+    )
+    found, problems = src.parse_article(html, "https://www.nfl.com/news/players-of-the-week-2026-week-11-brock-purdy-jonah-coleman")
+    assert problems == []
+    assert [(a.conference, a.player_name, a.team, a.position) for a in found] == [
+        ("AFC", "Jonah Coleman", "DEN", "RB"),
+        ("NFC", "Brock Purdy", "SF", ""),
+    ]
+    # No position: kept for the roster to decide. A known non-QB is still dropped.
+    assert [a.player_name for a in src.iter_qb_winners(found)] == ["Brock Purdy"]
+
+
+def test_card_without_a_position_keeps_initials_and_suffixes():
+    for card, name, team in [
+        ("C.J. Stroud HOU Stroud threw for 300 yards.", "C.J. Stroud", "HOU"),
+        ("Michael Penix Jr. ATL Penix was sharp.", "Michael Penix Jr.", "ATL"),
+    ]:
+        html = f"<h3>AFC Offensive Player of the Week</h3><p>{card}</p>"
+        found, problems = src.parse_article(html, "https://www.nfl.com/news/players-of-the-week-2026-week-9-x")
+        assert problems == []
+        assert [(a.player_name, a.team, a.position) for a in found] == [(name, team, "")]
