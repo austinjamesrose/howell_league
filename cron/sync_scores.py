@@ -14,6 +14,11 @@ Railway cron runs in UTC, so the service is scheduled at both hours of each
 pair (12 and 13 UTC, 22 and 23 UTC) and this script only proceeds when the
 time in New York matches. That keeps the runs on Eastern time through
 daylight saving changes; the other runs exit straight away.
+
+AWARDS_TEST=1 (a variable on the cron service) turns every run into a test of
+the award step that saves nothing: it reads the whole season from NFL.com and
+prints which QB winners it found and which it would add. Remove the variable
+(or set it to 0) afterwards to go back to the normal schedule.
 """
 import json
 import os
@@ -34,8 +39,9 @@ def current_season(now):
     return now.year if now.month >= 3 else now.year - 1
 
 
-def post(path, season, password):
-    url = f"{API_URL}{path}?season={season}"
+def post(path, season, password, **params):
+    query = "".join(f"&{k}={v}" for k, v in params.items())
+    url = f"{API_URL}{path}?season={season}{query}"
     req = urllib.request.Request(
         url,
         method="POST",
@@ -64,10 +70,37 @@ def sync_awards(season, password):
     return True
 
 
+def test_awards(season, password):
+    """Award step over the whole season with dry_run=true: changes nothing."""
+    try:
+        result = post("/api/admin/sync-awards/", season, password, full="true", dry_run="true")
+    except Exception as e:
+        print(f"awards test failed: {e}", file=sys.stderr)
+        return 1
+    print(f"awards test (saves nothing): {result.get('articles_read', 0)} NFL.com articles read")
+    for a in result.get("qb_winners_found", []):
+        print(f"  found: {a['award']} {a['period']} {a['conference']} {a['qb']}")
+    for a in result.get("new_awards", []):
+        print(f"  would add: {a['award']} {a['period']} {a['qb']}")
+    for label in result.get("winners_not_on_a_roster", []):
+        print(f"  not on a roster: {label}")
+    for problem in result.get("problems", []):
+        print(f"  problem: {problem}")
+    return 0
+
+
 def main():
     now = datetime.now(EASTERN)
     force = os.getenv("FORCE_SYNC") == "1"
+    test = os.getenv("AWARDS_TEST") == "1"
     slot = (now.weekday(), now.hour)
+
+    if test:
+        password = os.getenv("ADMIN_PASSWORD")
+        if not password:
+            print("ADMIN_PASSWORD is not set; the admin API requires it", file=sys.stderr)
+            return 1
+        return test_awards(current_season(now), password)
 
     if force or slot == FULL_SYNC:
         mode = "full"

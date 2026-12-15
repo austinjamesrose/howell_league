@@ -21,6 +21,11 @@ or can't be read, the award step logs the problem and changes nothing, and the
 rest of the sync carries on. Set `FORCE_SYNC=1` to run the full sync outside its
 window, and `API_URL` to point it at another backend.
 
+To test the award step without saving anything, set `AWARDS_TEST=1` and run the
+cron (Railway's "Run now"). It reads the whole season from NFL.com and logs each
+QB winner it found and any it would add. Set it back to `0` afterwards, or every
+scheduled run will only test.
+
 The admin endpoints require the admin password, so the service needs an
 `ADMIN_PASSWORD` variable equal to the backend's. Set it as a Railway reference
 variable, `${{howell_league.ADMIN_PASSWORD}}`, so the two never drift apart.
