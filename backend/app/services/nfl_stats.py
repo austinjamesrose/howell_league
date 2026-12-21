@@ -5,7 +5,7 @@ import nflreadpy as nfl
 from sqlalchemy.orm import Session
 from app.models.models import Quarterback, WeeklyStat, PlayoffAppearance, PlayoffRound
 from app.services.scoring import ScoringEngine
-from typing import Dict
+from typing import Dict, List, Optional, Set, Tuple
 from datetime import datetime
 
 # nflverse abbreviations that differ from the ones this app displays.
@@ -159,10 +159,60 @@ class NFLStatsService:
         }
 
     @staticmethod
+    def _load_weekly_player_stats(season: int):
+        """Every player's stat line for each game of the season (pandas)."""
+        return nfl.load_player_stats(seasons=[season], summary_level="week").to_pandas()
+
+    @staticmethod
+    def _starting_qb(game, side: str, player_stats) -> Optional[str]:
+        """
+        Name of the QB who started a completed game for the "home" or "away" team.
+
+        The schedule's listed starter is sometimes a QB who sat out, so he
+        counts only if he has a stat line for that game. Otherwise the start
+        goes to the teammate who threw the most passes. A listed starter who
+        left early keeps the start. Until the game's player stats are
+        published, the schedule is all there is to go on.
+        """
+        listed = game[f"{side}_qb_name"]
+        listed = listed if isinstance(listed, str) and listed else None
+
+        played = player_stats[
+            (player_stats["week"] == game["week"]) &
+            (player_stats["team"] == game[f"{side}_team"])
+        ]
+        passers = played[played["attempts"] > 0]
+        if passers.empty or (played["player_id"] == game[f"{side}_qb_id"]).any():
+            return listed
+        return passers.loc[passers["attempts"].idxmax(), "player_display_name"]
+
+    @staticmethod
+    def _remove_wins(db: Session, season: int, weeks: Set[int], winners: Set[Tuple[int, int]]) -> List[Dict]:
+        """
+        Take back wins in `weeks` held by QBs who aren't in `winners`, a set of
+        (qb_id, week). Upstream data gets corrected after a sync has read it.
+        """
+        removed = []
+        credited = db.query(WeeklyStat).filter(
+            WeeklyStat.season == season,
+            WeeklyStat.week.in_(weeks),
+            WeeklyStat.game_won.is_(True)
+        ).all()
+        for stat in credited:
+            if (stat.qb_id, stat.week) in winners:
+                continue
+            removed.append({"name": stat.quarterback.name, "week": stat.week})
+            stat.game_won = False
+            stat.prime_time_win = False
+            stat.points = ScoringEngine.calculate_weekly_points(stat)
+        return removed
+
+    @staticmethod
     def sync_qb_wins(db: Session, season: int) -> Dict:
         """
         Sync QB wins from NFL schedule/game results.
-        Only credits wins to the starting QB for each game.
+        Only credits wins to the starting QB for each game, and removes wins
+        credited earlier to a QB who turns out not to have started.
 
         Awards:
         - 3 points for regular season win
@@ -188,6 +238,9 @@ class NFLStatsService:
         # Get rostered QB name mapping
         qb_map = NFLStatsService._get_qb_name_map(db, season)
 
+        player_stats = NFLStatsService._load_weekly_player_stats(season)
+
+        winners = set()  # (qb_id, week) of every win a rostered QB has earned
         wins_synced = 0
         wins_created = 0
         wins_updated = 0
@@ -200,20 +253,20 @@ class NFLStatsService:
             away_score = game['away_score']
 
             if home_score > away_score:
-                winning_qb_name = game['home_qb_name']
-                winning_team = game['home_team']
+                winning_side = 'home'
             elif away_score > home_score:
-                winning_qb_name = game['away_qb_name']
-                winning_team = game['away_team']
+                winning_side = 'away'
             else:
                 # Tie game, no winner
                 continue
 
             # Check if winning QB is on our roster
-            if not winning_qb_name or winning_qb_name not in qb_map:
+            winning_qb_name = NFLStatsService._starting_qb(game, winning_side, player_stats)
+            if winning_qb_name not in qb_map:
                 continue
 
             qb = qb_map[winning_qb_name]
+            winners.add((qb.id, week))
 
             # Determine if prime time (games starting at 5 PM or later)
             is_prime_time = False
@@ -259,6 +312,9 @@ class NFLStatsService:
                 wins_created += 1
                 wins_synced += 1
 
+        completed_weeks = {int(week) for week in completed_games['week']}
+        wins_removed = NFLStatsService._remove_wins(db, season, completed_weeks, winners)
+
         db.commit()
 
         return {
@@ -266,6 +322,7 @@ class NFLStatsService:
             "total_wins_synced": wins_synced,
             "created": wins_created,
             "updated": wins_updated,
+            "removed": wins_removed,
             "games_checked": len(completed_games)
         }
 
@@ -319,7 +376,8 @@ class NFLStatsService:
         - Conference Championship: 10 points
         - Super Bowl: 15 points (+25 for the winner)
 
-        Existing rows are corrected in place, so re-running is safe.
+        Existing rows are corrected in place, and rows for QBs who didn't start
+        are removed, so re-running is safe.
         """
         schedules_df = nfl.load_schedules(seasons=[season]).to_pandas()
 
@@ -337,7 +395,9 @@ class NFLStatsService:
         ]
 
         qb_map = NFLStatsService._get_qb_name_map(db, season)
+        player_stats = NFLStatsService._load_weekly_player_stats(season)
 
+        starters = set()  # (qb_id, round) of every start by a rostered QB
         created = 0
         updated = 0
         unchanged = 0
@@ -347,10 +407,11 @@ class NFLStatsService:
             home_won = game['home_score'] > game['away_score']
 
             for side, won in (('home', home_won), ('away', not home_won)):
-                qb_name = game[f'{side}_qb_name']
-                if not qb_name or qb_name not in qb_map:
+                qb_name = NFLStatsService._starting_qb(game, side, player_stats)
+                if qb_name not in qb_map:
                     continue
                 qb = qb_map[qb_name]
+                starters.add((qb.id, playoff_round))
 
                 won_super_bowl = playoff_round == PlayoffRound.SUPER_BOWL and bool(won)
                 points = ScoringEngine.get_playoff_points(playoff_round, won_super_bowl)
@@ -379,6 +440,17 @@ class NFLStatsService:
                 ))
                 created += 1
 
+        # Take back appearances credited earlier to a QB who didn't start.
+        removed = []
+        completed_rounds = {game_type_map[game_type] for game_type in playoff_games['game_type']}
+        for appearance in db.query(PlayoffAppearance).filter(
+            PlayoffAppearance.season == season,
+            PlayoffAppearance.round.in_(completed_rounds)
+        ).all():
+            if (appearance.qb_id, appearance.round) not in starters:
+                removed.append({"name": appearance.quarterback.name, "round": appearance.round.value})
+                db.delete(appearance)
+
         db.commit()
 
         return {
@@ -387,5 +459,6 @@ class NFLStatsService:
             "created": created,
             "updated": updated,
             "unchanged": unchanged,
+            "removed": removed,
             "playoff_games_checked": len(playoff_games)
         }
