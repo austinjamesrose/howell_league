@@ -8,6 +8,9 @@ York matches. It skips March through August.
 - **Tuesday 8 AM Eastern, full sync:** calls `/api/admin/sync-stats/`,
   `/api/admin/sync-wins/`, `/api/admin/sync-teams/`, `/api/admin/sync-playoffs/`
   and `/api/admin/sync-awards/` for the current season.
+  Wins and playoff appearances go to the listed starter only if he has a stat
+  line for the game; otherwise the teammate with the most pass attempts gets
+  them. Credits that turn out to be wrong are removed and logged as `removed`.
 - **Wednesday and Thursday 6 PM Eastern, awards only:** calls
   `/api/admin/sync-awards/`, which adds the AFC/NFC Offensive Player of the
   Week and Month points for rostered QBs from NFL.com's announcements.
