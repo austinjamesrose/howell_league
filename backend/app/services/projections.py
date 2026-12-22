@@ -2,14 +2,16 @@
 Projected end-of-season totals for every rostered QB, and the league standings
 they lead to.
 
-update() downloads the latest NFL data, simulates the rest of the season
+update() downloads the latest NFL data, the fantasy sites' weekly projections
+and the betting odds (app/services/forecasts.py), simulates the rest of the season
 (app/services/season_simulator.py) and stores the result as the snapshot for
 the last completed NFL week. The score-sync cron runs it after every sync.
 """
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Callable, Dict, List, Optional, Set, Tuple
 
 import nflreadpy as nfl
 import numpy as np
@@ -19,12 +21,15 @@ from sqlalchemy.orm import Session
 from app.models.models import (
     AwardAnnouncement, AwardWinner, BonusType, ProjectionSnapshot, Quarterback, SeasonBonus, Squad, WeeklyStat,
 )
+from app.services.forecasts import Forecasts, fetch_forecasts
 from app.services.nfl_awards_source import normalize_name
 from app.services.nfl_stats import NFLStatsService
 from app.services.scoring import ScoringEngine
 from app.services.season_simulator import (
     AWARD_MONTHS, COMPONENTS, CONFERENCE_NAMES, LAST_SEASON_WEIGHT, OFFSEASON_WEEKS, SeasonInputs, simulate,
 )
+
+logger = logging.getLogger(__name__)
 
 RUNS = 10_000
 COUNTED_QBS = 5
@@ -64,6 +69,11 @@ def _score_lines(stats: pd.DataFrame) -> pd.DataFrame:
 
 def _points(fields) -> float:
     return ScoringEngine.calculate_weekly_points(WeeklyStat(**{f: int(fields[f]) for f in STAT_FIELDS}))
+
+
+def _expected_points(fields: Dict[str, float]) -> float:
+    """League points for a projected stat line, whose stats are fractions."""
+    return sum(fields[f] * _points({**dict.fromkeys(STAT_FIELDS, 0), f: 100}) / 100 for f in STAT_FIELDS)
 
 
 def _games(schedule: pd.DataFrame, stats: pd.DataFrame, through_week: Optional[int]) -> pd.DataFrame:
@@ -186,18 +196,76 @@ def build_inputs(data: NFLData, announced: Set[Tuple[str, str, str]], honors_dec
     ), week
 
 
+def _ids_by_name(data: NFLData) -> Dict[str, str]:
+    """
+    Normalized name -> player id for everyone in the player list. The most
+    recent player with a name wins, and a QB wins over other positions (a few
+    starters, like Taysom Hill, are listed at another one).
+    """
+    everyone = data.players.assign(is_qb=data.players["position"] == "QB").sort_values(
+        ["is_qb", "last_season"], na_position="first")
+    return {normalize_name(row.display_name): row.gsis_id for row in everyone.itertuples()
+            if isinstance(row.gsis_id, str)}
+
+
+def add_forecasts(inputs: SeasonInputs, data: NFLData, forecasts: Forecasts) -> None:
+    """
+    Put the fantasy sites' projections and the betting odds into the inputs.
+
+    The QB who started a team's previous game starts the next one, unless every
+    site that covers the game has someone else. Then it's the QB with the best
+    average projection. His points are the average of the sites that project him.
+    """
+    by_name = _ids_by_name(data)
+    listed = data.players.dropna(subset=["espn_id", "gsis_id"])
+    by_espn = {str(int(e)): g for e, g in zip(listed["espn_id"], listed["gsis_id"])}
+
+    # (team, week) -> player -> one projection per site
+    options: Dict[Tuple[str, int], Dict[str, List[float]]] = {}
+    for weeks in forecasts.weekly.values():
+        for week, players in weeks.items():
+            for p in players:
+                player = by_espn.get(p.espn_id) or by_name.get(normalize_name(p.name))
+                if player is None:
+                    logger.warning("Projected QB not in the player list: %s (%s)", p.name, p.team)
+                    continue
+                options.setdefault((p.team, week), {}).setdefault(player, []).append(_expected_points(p.stats))
+
+    starter = {}
+    for g in inputs.games[inputs.games["game_type"] == "REG"].sort_values("week").itertuples():
+        for team, qb in ((g.home_team, g.home_qb), (g.away_team, g.away_qb)):
+            if g.played:
+                starter[team] = qb
+                continue
+            choices = options.get((team, g.week))
+            if not choices:
+                continue
+            if starter.get(team) not in choices:
+                starter[team] = max(choices, key=lambda player: sum(choices[player]) / len(choices[player]))
+            projections = choices[starter[team]]
+            inputs.projected[team, g.week] = (starter[team], sum(projections) / len(projections))
+
+    quarterbacks = set(data.players.loc[data.players["position"] == "QB", "gsis_id"].dropna())
+
+    def of_quarterbacks(odds):
+        if odds is None:
+            return None
+        for unknown in odds.keys() - by_espn.keys():
+            logger.warning("Award odds for a player not in the player list: ESPN id %s", unknown)
+        return {by_espn[e]: chance for e, chance in odds.items() if by_espn.get(e) in quarterbacks}
+    inputs.title_odds = forecasts.super_bowl
+    inputs.mvp_odds = of_quarterbacks(forecasts.mvp)
+    inputs.roy_odds = of_quarterbacks(forecasts.rookie)
+
+
 def player_ids(data: NFLData, names: List[str]) -> Dict[str, str]:
     """
     Roster name -> nflverse player id. Names match the stats feed the way the
     stats sync matches them; a QB who hasn't played is looked up in the full
-    player list, where the most recent player with that name wins.
+    player list.
     """
     ids = {}
-    # A few starters are listed at another position (Taysom Hill); a QB wins a shared name.
-    everyone = data.players.assign(is_qb=data.players["position"] == "QB").sort_values(
-        ["is_qb", "last_season"], na_position="first")
-    by_name = {normalize_name(row.display_name): row.gsis_id for row in everyone.itertuples()
-               if isinstance(row.gsis_id, str)}
+    by_name = _ids_by_name(data)
     for name in names:
         if normalize_name(name) in by_name:
             ids[name] = by_name[normalize_name(name)]
@@ -258,14 +326,17 @@ class ProjectionsService:
         return bonuses
 
     @staticmethod
-    def update(db: Session, season: int, data: Optional[NFLData] = None, runs: int = RUNS) -> Dict:
+    def update(db: Session, season: int, data: Optional[NFLData] = None, runs: int = RUNS,
+               fetch: Callable[[int, List[int]], Forecasts] = fetch_forecasts) -> Dict:
         """
-        Project the season from the latest NFL data and store it as the current
-        week's snapshot. Earlier weeks with no snapshot are rebuilt from what was
-        known then, so the week-by-week history has no gaps.
+        Project the season from the latest NFL data and forecasts, and store it
+        as the current week's snapshot. Earlier weeks with no snapshot are
+        rebuilt from what was known then, so the week-by-week history has no
+        gaps. We don't have the forecasts from back then, so a rebuilt week goes
+        by each QB's own scoring and the betting lines.
         """
         data = data or NFLData(season)
-        latest = ProjectionsService._store(db, season, data, runs)
+        latest = ProjectionsService._store(db, season, data, runs, fetch=fetch)
         stored = {w for (w,) in db.query(ProjectionSnapshot.week).filter(ProjectionSnapshot.season == season)}
         rebuilt = [week for week in range(1, latest.week) if week not in stored]
         for week in rebuilt:
@@ -275,13 +346,21 @@ class ProjectionsService:
 
     @staticmethod
     def _store(db: Session, season: int, data: NFLData, runs: int,
-               through_week: Optional[int] = None) -> ProjectionSnapshot:
+               through_week: Optional[int] = None,
+               fetch: Optional[Callable[[int, List[int]], Forecasts]] = None) -> ProjectionSnapshot:
         """Simulate from now, or from the end of `through_week`, and save the snapshot."""
         qbs = db.query(Quarterback).filter(Quarterback.season == season).all()
         honors = db.query(SeasonBonus).filter(
             SeasonBonus.season == season, SeasonBonus.bonus_type.in_(HONORS)).count() > 0
         announced = ProjectionsService._announced(db, season) if through_week is None else set()
         inputs, week = build_inputs(data, announced, honors and through_week is None, through_week)
+        sources = []
+        season_over = bool(inputs.games["played"].all()) and (inputs.games["game_type"] == "SB").any()
+        if fetch and not season_over:
+            regular = inputs.games[inputs.games["game_type"] == "REG"]
+            forecasts = fetch(season, sorted(int(w) for w in regular.loc[~regular["played"], "week"].unique()))
+            add_forecasts(inputs, data, forecasts)
+            sources = [*forecasts.weekly, *(["DraftKings"] if forecasts.super_bowl else [])]
         bonuses = ProjectionsService._bonuses(db, season, through_week, inputs.games)
 
         ids = player_ids(data, [qb.name for qb in qbs])
@@ -308,7 +387,7 @@ class ProjectionsService:
             snapshot = ProjectionSnapshot(season=season, week=week)
             db.add(snapshot)
         snapshot.generated_at = datetime.now(timezone.utc)
-        snapshot.data = {"runs": runs, "quarterbacks": players,
+        snapshot.data = {"runs": runs, "sources": sources, "quarterbacks": players,
                          "squads": {str(s.id): standings[s.name] for s in squads}}
         return snapshot
 
@@ -329,6 +408,7 @@ class ProjectionsService:
             row["projected_rank"] = rank
         return {
             "season": season, "week": latest.week, "runs": latest.data["runs"],
+            "sources": latest.data["sources"],
             "generated_at": latest.generated_at.isoformat(),
             "quarterbacks": latest.data["quarterbacks"], "squads": rows,
             "history": [{"week": s.week, "squads": {

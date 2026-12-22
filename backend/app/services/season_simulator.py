@@ -8,13 +8,16 @@ Each run:
 1. Plays the remaining regular season games. A game's expected margin is its
    betting line, or, for games without one yet, the gap between two team
    ratings fitted to the lines so far. Ratings drift the further out a game is.
-2. Starts the same QB for each team all the way: whoever started its last game
-   plays every remaining one. Injuries, returns and Week 18 rest are ignored.
-3. Draws each starter's points around his own scoring rate. He scores more in
-   runs where his team beats expectations.
+2. Starts the QB the fantasy sites project for that game. Without a projection,
+   whoever started the team's previous game plays on.
+3. Draws each starter's points around his projection for that game or, without
+   one, around his own scoring rate. He scores more in runs where his team beats
+   expectations.
 4. Hands out Player of the Week and Month, MVP votes and Rookie of the Year by
-   odds that depend on how the QBs did in that run.
-5. Seeds and plays the playoffs.
+   odds that depend on how the QBs did in that run. Where there are betting odds
+   for an award, each QB's average chance to win it matches them.
+5. Seeds and plays the playoffs. Where there are Super Bowl odds, team strength
+   is adjusted until each team wins the title as often as they say.
 
 Games already played keep their real results in every run. The constants below
 were measured on the 2021-2025 seasons; backend/tools/fit_projections.py
@@ -23,7 +26,7 @@ re-estimates the scoring and award ones.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Callable, Dict, List, Optional, Set, Tuple
 
 import numpy as np
 import pandas as pd
@@ -44,6 +47,7 @@ PRIOR_POINTS = 15.0          # points per start of a QB we know nothing about
 PRIOR_STARTS = 6.0           # how many starts that assumption is worth
 LAST_SEASON_WEIGHT = 0.5     # a start last season counts as half a start
 START_SD = 8.4               # spread of a QB's points in one start
+PROJECTED_START_SD = 9.0     # the same around the fantasy sites' projection (985 starts, 2025-26)
 RATE_SD = 9.0                # spread behind the uncertainty in a QB's own rate
 POINTS_PER_MARGIN = 0.267    # extra QB points per point of margin over the line
 
@@ -54,6 +58,12 @@ POM_WEIGHTS = (-2.236, 1.226, 0.320)   # 1, (points - 100) / 25, wins - 3
 MVP_WEIGHTS = (-4.774, 1.797, 0.649)   # 1, (points - 300) / 50, wins - 10
 ROY_WEIGHTS = (-8.031, 2.820)          # 1, points / 100
 POM_MIN_STARTS = 2
+
+# Matching the Super Bowl odds: rounds of adjustment, points of team strength per
+# unit of log-odds still missing, and the most a team may be moved.
+TITLE_ROUNDS = 25
+TITLE_STEP = 3.0
+TITLE_MAX_EDGE = 12.0
 
 # --- League structure --------------------------------------------------------
 
@@ -97,6 +107,11 @@ class SeasonInputs:
     stat_points: player id -> points from stat lines in games already played.
     game_points: (player id, week) -> points from that game's stat line.
     starts: player id -> (weighted starts, weighted points) behind his rate.
+    projected: (team, week) -> (player id, points): who the fantasy sites have
+        starting an unplayed game, and the points they expect from him.
+    title_odds: team -> chance to win the Super Bowl.
+    mvp_odds, roy_odds: player id -> chance to win, QBs only. Whatever is left
+        belongs to other positions. None where there is no market.
     """
     games: pd.DataFrame
     lines: pd.DataFrame
@@ -107,6 +122,10 @@ class SeasonInputs:
     announced: Set[Tuple[str, str, str]] = field(default_factory=set)  # (POW|POM, period, conf)
     mvp_decided: bool = False
     roy_decided: bool = False
+    projected: Dict[Tuple[str, int], Tuple[str, float]] = field(default_factory=dict)
+    title_odds: Optional[Dict[str, float]] = None
+    mvp_odds: Optional[Dict[str, float]] = None
+    roy_odds: Optional[Dict[str, float]] = None
 
 
 @dataclass
@@ -151,6 +170,26 @@ def _choose(utility: np.ndarray, rng: np.random.Generator) -> np.ndarray:
     return np.where(beaten, -1, winner)
 
 
+def _match_odds(utility: np.ndarray, target: np.ndarray) -> np.ndarray:
+    """
+    What to add to each candidate's utility so that his chance to be chosen,
+    averaged over the runs, equals `target`. The rest goes to "someone else".
+    """
+    target = np.maximum(target, 1e-6)
+    target = target * min(1.0, 0.999 / target.sum())
+    shift = np.zeros(len(target))
+    for _ in range(200):
+        total = np.column_stack([utility + shift, np.zeros(len(utility))])
+        chance = np.exp(total - total.max(axis=1, keepdims=True))
+        chance = (chance / chance.sum(axis=1, keepdims=True)).mean(axis=0)
+        # Both sides of the ratio: the candidates and the "someone else" option.
+        step = np.log(target / chance[:-1]) - np.log((1 - target.sum()) / chance[-1])
+        shift += step
+        if np.abs(step).max() < 1e-4:
+            break
+    return shift
+
+
 class _Season:
     def __init__(self, inputs: SeasonInputs, players: List[str], runs: int, rng: np.random.Generator):
         self.inp, self.runs, self.rng = inputs, runs, rng
@@ -158,7 +197,8 @@ class _Season:
         games = inputs.games
 
         listed = set(games["home_qb"].dropna()) | set(games["away_qb"].dropna())
-        ids = sorted(listed | set(players) | set(inputs.stat_points))
+        projected = {qb for qb, _ in inputs.projected.values()}
+        ids = sorted(listed | projected | set(players) | set(inputs.stat_points))
         self.players = {p: i for i, p in enumerate(ids)}
         self.unknown = len(ids)              # column for a team with no known starter
         self.size = len(ids) + 1
@@ -180,6 +220,7 @@ class _Season:
         self.drift = rng.normal(0, np.sqrt(RATING_VAR_START), (runs, 32))
         # Week the drift has reached. Between rounds nothing unplayed is scheduled yet.
         self.drift_week = int(unplayed["week"].min()) if len(unplayed) else int(games["week"].max()) + 1
+        self.playoff_edge = np.zeros(32)     # set by matching the Super Bowl odds
 
     # --- Setup ---------------------------------------------------------------
 
@@ -207,22 +248,32 @@ class _Season:
 
     # --- Games ---------------------------------------------------------------
 
-    def _margin(self, home: np.ndarray, away: np.ndarray, week: int, line: float, neutral: bool):
-        """(expected, actual) home margin in each run. Ties are played off."""
+    def _margin(self, home: np.ndarray, away: np.ndarray, week: int, line: float, neutral: bool, edge=0.0):
+        """
+        (expected, actual) home margin in each run. Ties are played off. `edge`
+        is added to the home team's rating advantage; a betting line needs none.
+        """
         if np.isnan(line):
             if week > self.drift_week:
                 step = np.sqrt(RATING_VAR_PER_WEEK * (week - self.drift_week))
                 self.drift += self.rng.normal(0, step, self.drift.shape)
                 self.drift_week = week
             strength = self.ratings + self.drift
-            expected = strength[self.run, home] - strength[self.run, away] + (0 if neutral else self.home_edge)
+            expected = strength[self.run, home] - strength[self.run, away] + (0 if neutral else self.home_edge) + edge
         else:
             expected = np.full(self.runs, line)
         return expected, expected + self.rng.normal(0, MARGIN_SD, self.runs)
 
-    def _start_points(self, qb: np.ndarray, over_expected: np.ndarray) -> np.ndarray:
-        return (self.rate[self.run, qb] + POINTS_PER_MARGIN * over_expected
-                + self.rng.normal(0, START_SD, self.runs))
+    def _start(self, team: int, week: int, over_expected: np.ndarray) -> Tuple[int, np.ndarray]:
+        """The player column starting for `team` and his points in each run."""
+        projection = self.inp.projected.get((TEAMS[team], week))
+        if projection:
+            player, mean = projection
+            self.starter[team], spread = self.players[player], PROJECTED_START_SD
+        else:
+            mean, spread = self.rate[:, self.starter[team]], START_SD
+        points = mean + POINTS_PER_MARGIN * over_expected + self.rng.normal(0, spread, self.runs)
+        return self.starter[team], points
 
     def play_regular_season(self):
         regular = self.inp.games[self.inp.games["game_type"] == "REG"]
@@ -248,8 +299,7 @@ class _Season:
                     home, away = np.full(self.runs, h), np.full(self.runs, a)
                     expected, margin = self._margin(home, away, week, g.line, g.neutral)
                     for i, sign in ((h, 1), (a, -1)):
-                        starters[:, i] = self.starter[i]
-                        points[:, i] = self._start_points(starters[:, i], sign * (margin - expected))
+                        starters[:, i], points[:, i] = self._start(i, int(week), sign * (margin - expected))
                         self.components["stats"][self.run, starters[:, i]] += points[:, i]
                         self.regular_points[self.run, starters[:, i]] += points[:, i]
 
@@ -300,6 +350,8 @@ class _Season:
     def _player_conference(self) -> np.ndarray:
         """Conference each player's column belongs to, from the teams they start for."""
         conference = np.full(self.size, -1)
+        for (team, _), (qb, _) in self.inp.projected.items():
+            conference[self.players[qb]] = CONFERENCE[TEAM_INDEX[team]]
         for g in self.inp.games.itertuples():
             for team, qb in ((g.home_team, g.home_qb), (g.away_team, g.away_qb)):
                 if isinstance(qb, str):
@@ -320,20 +372,38 @@ class _Season:
             pick = _choose(utility, self.rng)
             self._pays("weekly_monthly_awards", np.where(pick < 0, -1, columns[pick]), BonusType.CONF_POM)
 
+    def _chances(self, odds: Dict[str, float]) -> np.ndarray:
+        """[player] chance to win; 0 for anyone without odds."""
+        chance = np.zeros(self.size)
+        for player, value in odds.items():
+            if player in self.players:
+                chance[self.players[player]] = value
+        return chance
+
     def _season_awards(self):
         if not self.inp.mvp_decided:
             constant, per_50, per_win = MVP_WEIGHTS
             utility = constant + per_50 * (self.regular_points - 300) / 50 + per_win * (self.win_count - 10)
             utility[:, self.unknown] = -np.inf
+            contenders = np.ones(self.size, dtype=bool)
+            if self.inp.mvp_odds is not None:
+                chance = self._chances(self.inp.mvp_odds)
+                contenders = chance > 0
+                utility[:, contenders] += _match_odds(utility[:, contenders], chance[contenders])
             for place in MVP_PLACES:
-                winner = _choose(utility, self.rng)
+                # A QB with no odds can't win it, but he can still get votes.
+                first = place == BonusType.MVP
+                winner = _choose(np.where(contenders, utility, -np.inf) if first else utility, self.rng)
                 self._pays("season_awards", winner, place)
                 hit = winner >= 0
                 utility[self.run[hit], winner[hit]] = -np.inf
         rookies = np.array([self.players[p] for p in self.inp.rookies if p in self.players], dtype=int)
         if not self.inp.roy_decided and len(rookies):
             constant, per_100 = ROY_WEIGHTS
-            pick = _choose(constant + per_100 * self.regular_points[:, rookies] / 100, self.rng)
+            utility = constant + per_100 * self.regular_points[:, rookies] / 100
+            if self.inp.roy_odds is not None:
+                utility += _match_odds(utility, self._chances(self.inp.roy_odds)[rookies])
+            pick = _choose(utility, self.rng)
             self._pays("season_awards", np.where(pick < 0, -1, rookies[pick]), BonusType.ROOKIE_OF_YEAR)
 
     # --- Playoffs ------------------------------------------------------------
@@ -400,27 +470,60 @@ class _Season:
             for s in range(7):
                 rank[self.run, seeds[:, c, s]] = s
 
+        if self.inp.title_odds:
+            self._match_title_odds(lambda: self._bracket(seeds, rank, week, scheduled, credit=False))
+        self._bracket(seeds, rank, week, scheduled)
+
+    def _match_title_odds(self, play: Callable[[], np.ndarray]):
+        """
+        Adjust each team's playoff strength until it wins the Super Bowl as often
+        as the odds say. Every round replays the same random numbers, so only the
+        adjustment changes the outcome.
+        """
+        target = np.zeros(32)
+        for team, chance in self.inp.title_odds.items():
+            target[TEAM_INDEX[team]] = chance
+        listed = target > 0
+        log_odds = lambda p: np.log(p / (1 - p))
+        floor = 0.5 / self.runs
+        state, drift, drift_week = self.rng.bit_generator.state, self.drift.copy(), self.drift_week
+        for _ in range(TITLE_ROUNDS):
+            won = np.bincount(play(), minlength=32) / self.runs
+            self.rng.bit_generator.state = state
+            self.drift, self.drift_week = drift.copy(), drift_week
+            missing = log_odds(np.clip(target, floor, 1 - floor)) - log_odds(np.clip(won, floor, 1 - floor))
+            # A team that never gets in, or already has the title, can't be moved.
+            movable = listed & (won > 0) & (won < 1)
+            self.playoff_edge[movable] += TITLE_STEP * missing[movable]
+            np.clip(self.playoff_edge, -TITLE_MAX_EDGE, TITLE_MAX_EDGE, out=self.playoff_edge)
+
+    def _bracket(self, seeds: np.ndarray, rank: np.ndarray, week: int, scheduled, credit: bool = True) -> np.ndarray:
+        """Play every round and return each run's champion."""
+        def game(kind, home, away, week):
+            return self._playoff_game(kind, home, away, week, scheduled, credit)
+
         champions = []
         alive = []
         for c in range(2):
             s = seeds[:, c]
-            winners = [self._playoff_game("WC", s[:, hi], s[:, lo], week + 1, scheduled)
+            winners = [game("WC", s[:, hi], s[:, lo], week + 1)
                        for hi, lo in ((1, 6), (2, 5), (3, 4))]
             alive.append(np.column_stack([s[:, 0], *winners]))
         for c in range(2):
             order = np.argsort(np.take_along_axis(rank, alive[c], 1), axis=1)
             left = np.take_along_axis(alive[c], order, 1)
             alive[c] = np.column_stack([
-                self._playoff_game("DIV", left[:, 0], left[:, 3], week + 2, scheduled),
-                self._playoff_game("DIV", left[:, 1], left[:, 2], week + 2, scheduled)])
+                game("DIV", left[:, 0], left[:, 3], week + 2),
+                game("DIV", left[:, 1], left[:, 2], week + 2)])
         for c in range(2):
             order = np.argsort(np.take_along_axis(rank, alive[c], 1), axis=1)
             left = np.take_along_axis(alive[c], order, 1)
-            champions.append(self._playoff_game("CON", left[:, 0], left[:, 1], week + 3, scheduled))
-        self._playoff_game("SB", champions[0], champions[1], week + 4, scheduled)
+            champions.append(game("CON", left[:, 0], left[:, 1], week + 3))
+        return game("SB", champions[0], champions[1], week + 4)
 
-    def _playoff_game(self, kind: str, home: np.ndarray, away: np.ndarray, week: int, scheduled) -> np.ndarray:
-        """Play one bracket slot in every run; credits both starters, returns the winners."""
+    def _playoff_game(self, kind: str, home: np.ndarray, away: np.ndarray, week: int, scheduled,
+                      credit: bool) -> np.ndarray:
+        """Play one bracket slot in every run and return the winners. `credit` scores both starters."""
         game = None
         if (home == home[0]).all() and (away == away[0]).all():
             game = scheduled.get((kind, frozenset((home[0], away[0]))))
@@ -434,11 +537,12 @@ class _Season:
             line = np.nan
             if game is not None:
                 line = game.line if TEAM_INDEX[game.home_team] == home[0] else -game.line
-            _, margin = self._margin(home, away, week, line, neutral)
+            edge = self.playoff_edge[home] - self.playoff_edge[away]
+            _, margin = self._margin(home, away, week, line, neutral, edge)
             home_won = margin > 0
             starters = [self.starter[home], self.starter[away]]
 
-        for qb, won in ((starters[0], home_won), (starters[1], ~home_won)):
+        for qb, won in ((starters[0], home_won), (starters[1], ~home_won)) if credit else ():
             lost = ScoringEngine.get_playoff_points(PLAYOFF_ROUNDS[kind], False)
             title = ScoringEngine.get_playoff_points(PLAYOFF_ROUNDS[kind], kind == "SB")
             self.components["playoffs"][self.run, qb] += np.where(won, title, lost)

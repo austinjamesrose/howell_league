@@ -17,10 +17,14 @@ York matches. It skips March through August.
   Week and Month points for rostered QBs from NFL.com's announcements, then
   `/api/admin/sync-projections/`, so the projections reflect them.
 
-Projections simulate the rest of the season 10,000 times and assume each NFL
-team's most recent starter plays every remaining game. If a sync step fails, the
-projections wait for the next good run. See
-`backend/app/services/season_simulator.py`.
+Projections simulate the rest of the season 10,000 times. They read weekly QB
+stat projections from Sleeper and ESPN (scored by league rules) and DraftKings'
+Super Bowl, MVP and Rookie of the Year odds from ESPN. A team's last starter
+keeps the job unless every site projects someone else. One fantasy site can be
+down. If both are, or the odds are, or a sync step fails, the site keeps its
+last projections until the next good run. These feeds are undocumented, so look
+in `backend/app/services/forecasts.py` first if projections stop updating. The
+simulation is in `backend/app/services/season_simulator.py`.
 
 Schedule for both: `0 12,13,22,23 * * 2,3,4`. With the older Tuesday-only
 schedule (`0 12,13 * * 2`) the awards are still picked up, on the following

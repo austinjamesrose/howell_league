@@ -11,7 +11,8 @@ const headerCell = 'px-3 lg:px-6 py-3 text-xs font-oswald font-medium text-text-
 
 export default function ProjectedStandings({ projections, standings }) {
   const pointsNow = Object.fromEntries(standings.map((s) => [s.squad_id, s.total_points]));
-  const { squads, history, week, runs } = projections;
+  const { squads, history, week, runs, sources } = projections;
+  const weeklySites = sources.filter((source) => source !== 'DraftKings');
 
   return (
     <div className="bg-dark-surface rounded-lg border border-border-subtle overflow-hidden">
@@ -97,7 +98,8 @@ export default function ProjectedStandings({ projections, standings }) {
       <div className="bg-dark-elevated px-3 sm:px-6 py-3 border-t border-border-subtle">
         <p className="text-text-secondary text-xs">
           Average of {runs.toLocaleString()} simulated seasons, counting games, wins, awards and playoffs.
-          Assumes each NFL team&apos;s last starter plays every remaining game.
+          {weeklySites.length > 0 && ` Weekly QB projections come from ${weeklySites.join(' and ')}, scored by league rules.`}
+          {sources.includes('DraftKings') && ' DraftKings odds set the chances of winning the Super Bowl, MVP and Rookie of the Year.'}
         </p>
       </div>
     </div>

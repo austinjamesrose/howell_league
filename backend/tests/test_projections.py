@@ -9,7 +9,8 @@ from app.database.config import Base
 from app.models.models import AwardAnnouncement, BonusType, ProjectionSnapshot, Quarterback, SeasonBonus, Squad
 from app.services import nfl_awards_source as source
 from app.services.awards import AwardsService
-from app.services.projections import NFLData, ProjectionsService, build_inputs, summarize
+from app.services.forecasts import ForecastError, Forecasts, PlayerForecast, fair_odds, fetch_forecasts
+from app.services.projections import NFLData, ProjectionsService, add_forecasts, build_inputs, summarize
 from app.services.season_simulator import CONFERENCE_NAMES, TEAMS, simulate
 
 SEASON = 2026
@@ -17,6 +18,8 @@ WEEKS = 18
 RUNS = 400
 STATS = ["passing_yards", "rushing_yards", "passing_tds", "rushing_tds", "receiving_tds",
          "passing_interceptions", "sack_fumbles_lost", "rushing_fumbles_lost", "receiving_fumbles_lost"]
+NO_STATS = dict.fromkeys(["passing_yards", "rushing_yards", "passing_tds", "rushing_tds", "receiving_tds",
+                          "interceptions", "fumbles"], 0.0)
 
 
 def qb(team, number=1):
@@ -33,6 +36,10 @@ def schedule_row(season, week, home, away, game_type="REG", score=None, starters
         "home_score": score[0] if score else np.nan, "away_score": score[1] if score else np.nan,
         "home_qb_id": home_qb, "home_qb_name": home_qb, "away_qb_id": away_qb, "away_qb_name": away_qb,
     }
+
+
+def espn_id(player):
+    return 100 * int(player[-1]) + TEAMS.index(player[:-1])
 
 
 def stat_row(player, team, week, season_type="REG"):
@@ -66,7 +73,8 @@ def nfl_data(played_weeks, starters=lambda team, week: qb(team), playoffs=()):
     last_season = [stat_row(qb(t), t, 1) for t in TEAMS[:2]]
     data.stats = {SEASON - 1: pd.DataFrame(last_season, columns=columns), SEASON: pd.DataFrame(stats, columns=columns)}
     data.players = pd.DataFrame(
-        [{"display_name": qb(t, n), "gsis_id": qb(t, n), "position": "QB", "rookie_season": 2020, "last_season": SEASON}
+        [{"display_name": qb(t, n), "gsis_id": qb(t, n), "position": "QB", "rookie_season": 2020, "last_season": SEASON,
+          "espn_id": espn_id(qb(t, n))}
          for t in TEAMS for n in (1, 2)])
     return data
 
@@ -87,6 +95,122 @@ def test_last_weeks_starter_plays_every_remaining_game():
     assert backup.std() > 0
     assert 22 + 8 * 10 < backup.mean() < 22 + 8 * 25             # one start so far, eight to go
     assert result.components["playoffs"][:, result.players["BUF1"]].sum() == 0
+
+
+def forecast(player, points=20.0):
+    """A projection worth `points`, all of it from passing yards."""
+    return PlayerForecast(player, player[:-1], {**NO_STATS, "passing_yards": 25 * points},
+                          espn_id=str(espn_id(player)))
+
+
+def with_forecasts(data, **forecasts):
+    inputs, _ = build_inputs(data, set())
+    add_forecasts(inputs, data, Forecasts(**forecasts))
+    return inputs
+
+
+def test_projected_stats_are_scored_by_league_rules():
+    line = {"passing_yards": 250, "rushing_yards": 20, "passing_tds": 1.5, "rushing_tds": 0.5, "receiving_tds": 0,
+            "interceptions": 0.5, "fumbles": 0.5}
+    inputs = with_forecasts(nfl_data(10), weekly={"ESPN": {11: [PlayerForecast("BUF1", "BUF", line, espn_id=str(espn_id("BUF1")))]}})
+
+    # 10 + 2 for yards, 2 TDs at 6, one turnover at -3
+    assert inputs.projected == {("BUF", 11): ("BUF1", pytest.approx(21))}
+
+
+def test_last_weeks_starter_plays_unless_every_site_benches_him():
+    inputs = with_forecasts(nfl_data(10), weekly={
+        "Sleeper": {11: [forecast("BUF2", 30), forecast("KC2", 10), forecast("NE1", 10)], 12: [forecast("KC1", 10)]},
+        "ESPN": {11: [forecast("BUF1", 12), forecast("KC2", 20), forecast("NE1", 20)]}})
+
+    assert inputs.projected["BUF", 11] == ("BUF1", pytest.approx(12))   # the sites disagree
+    assert inputs.projected["KC", 11] == ("KC2", pytest.approx(15))     # they agree on someone new
+    assert inputs.projected["KC", 12] == ("KC1", pytest.approx(10))     # and he's back a week later
+    assert inputs.projected["NE", 11] == ("NE1", pytest.approx(15))
+
+
+def test_projected_points_and_starter_carry_through_the_season():
+    weeks = {week: [forecast("BUF2", 30)] for week in range(11, 18)}
+    result = simulate(with_forecasts(nfl_data(10), weekly={"ESPN": weeks}), ["BUF1", "BUF2"], runs=2000)
+
+    stats = result.components["stats"]
+    assert (stats[:, result.players["BUF1"]] == 10 * 22).all()
+    # Seven projected games, then Week 18 at the rate of a QB we know nothing about.
+    assert stats[:, result.players["BUF2"]].mean() == pytest.approx(7 * 30 + 15, abs=2)
+    assert result.components["playoffs"][:, result.players["BUF1"]].sum() == 0
+
+
+def test_titles_and_awards_match_the_betting_odds():
+    data = nfl_data(16)
+    data.players.loc[data.players["gsis_id"] == "KC2", "rookie_season"] = SEASON
+
+    def titles(result):
+        # Worth 56 or 59 points, depending on a first-round bye.
+        won = {t: (result.components["playoffs"][:, result.players[qb(t)]] >= 56).mean() for t in TEAMS}
+        return {t: chance for t, chance in won.items() if chance > 0}
+
+    odds = titles(simulate(with_forecasts(data), [], runs=4000))
+    favorite, second = sorted(odds, key=odds.get)[-2:][::-1]
+    odds |= {favorite: 0.03, second: 0.30}
+    total = sum(odds.values())
+    odds = {t: chance / total for t, chance in odds.items()}
+    mvp = {str(espn_id("BUF1")): 0.7, str(espn_id("KC1")): 0.1}
+    result = simulate(with_forecasts(data, super_bowl=odds, mvp=mvp, rookie={str(espn_id("KC2")): 0.25}),
+                      ["KC2"], runs=4000)
+
+    assert titles(result) == pytest.approx(odds, abs=0.02)
+    awards = result.components["season_awards"]
+    assert (awards[:, result.players["BUF1"]] == 50).mean() == pytest.approx(0.7, abs=0.03)
+    assert (awards[:, result.players["KC1"]] == 50).mean() == pytest.approx(0.1, abs=0.03)
+    assert (awards == 50).sum() / 4000 == pytest.approx(0.8, abs=0.03)       # the rest goes to another position
+    assert (awards[:, result.players["KC2"]] >= 30).mean() == pytest.approx(0.25, abs=0.04)
+
+
+def test_fair_odds_take_the_bookmakers_cut_out():
+    fair = fair_odds({"favorite": "-150", "second": "+200", "longshot": "+2000"})   # 60%, 33%, 5% (98%)
+    assert fair["favorite"] == pytest.approx(0.6)                                    # nothing to take out
+    fair = fair_odds({"favorite": "-300", "second": "+200", "longshot": "+2000"})   # adds up to 113%
+    assert sum(fair.values()) == pytest.approx(1)
+    assert fair["longshot"] / (1 / 21) < fair["favorite"] / 0.75 < 1
+
+
+def fake_sites(sleeper=True, espn=True, futures=True):
+    def fetch(url, headers):
+        if "sleeper" in url and sleeper:
+            return [{"team": "LAR", "stats": {"pass_yd": 250, "pass_td": 2, "fum_lost": 0.5},
+                     "player": {"first_name": "Matthew", "last_name": "Stafford"}},
+                    {"team": "LAR", "stats": {}, "player": {"first_name": "Bench", "last_name": "Warmer"}}]
+        if "fantasy.espn" in url and espn:
+            row = {"seasonId": SEASON, "scoringPeriodId": 16, "statSplitTypeId": 1}
+            return {"players": [{"player": {"id": 12483, "fullName": "Matthew Stafford", "proTeamId": 14, "stats": [
+                {**row, "statSourceId": 0, "stats": {"3": 999}},
+                {**row, "statSourceId": 1, "stats": {"3": 240, "4": 1.5, "20": 1}},
+                {**row, "statSourceId": 1, "statSplitTypeId": 0, "stats": {"3": 4000}}]}}]}
+        if "futures" in url and futures:
+            team = {"team": {"$ref": "http://x/teams/25?lang=en"}, "value": "+100"}
+            athlete = {"athlete": {"$ref": "http://x/athletes/4361741?lang=en"}, "value": "-400"}
+            return {"items": [{"id": "1561", "futures": [{"books": [team]}]},
+                              {"id": "1208", "futures": [{"books": [athlete]}]}, {"id": "9", "futures": []}]}
+        raise OSError("down")
+    return fetch
+
+
+def test_reading_the_sites_and_the_odds():
+    result = fetch_forecasts(SEASON, [16], fetch=fake_sites())
+
+    sleeper, espn = result.weekly["Sleeper"][16], result.weekly["ESPN"][16]
+    assert [(p.name, p.team) for p in sleeper + espn] == [("Matthew Stafford", "LA")] * 2
+    assert sleeper[0].stats == {**NO_STATS, "passing_yards": 250, "passing_tds": 2, "fumbles": 0.5}
+    assert espn[0].stats == {**NO_STATS, "passing_yards": 240, "passing_tds": 1.5, "interceptions": 1}
+    assert (result.super_bowl, result.mvp, result.rookie) == ({"SF": 0.5}, {"4361741": 0.8}, None)
+
+
+def test_one_fantasy_site_is_enough_but_no_sites_or_no_odds_is_an_error():
+    assert list(fetch_forecasts(SEASON, [16], fetch=fake_sites(sleeper=False)).weekly) == ["ESPN"]
+    with pytest.raises(ForecastError):
+        fetch_forecasts(SEASON, [16], fetch=fake_sites(sleeper=False, espn=False))
+    with pytest.raises(ForecastError):
+        fetch_forecasts(SEASON, [16], fetch=fake_sites(futures=False))
 
 
 def test_regular_season_over_and_playoffs_not_scheduled_yet():
@@ -156,16 +280,27 @@ def test_update_stores_the_week_and_fills_in_earlier_ones(db):
     db.add(SeasonBonus(qb_id=buf.id, season=SEASON, bonus_type=BonusType.CONF_POW, points=10.0))
     db.commit()
 
-    first = ProjectionsService.update(db, SEASON, data=nfl_data(3), runs=50)
-    again = ProjectionsService.update(db, SEASON, data=nfl_data(3), runs=50)
-    later = ProjectionsService.update(db, SEASON, data=nfl_data(4), runs=50)
+    asked = []
+
+    def fetch(season, weeks):
+        asked.append(weeks)
+        return Forecasts(weekly={"ESPN": {weeks[0]: [forecast("BUF1")]}}, super_bowl={"BUF": 1.0})
+
+    def update(weeks):
+        return ProjectionsService.update(db, SEASON, data=nfl_data(weeks), runs=50, fetch=fetch)
+
+    first, again, later = update(3), update(3), update(4)
 
     assert (first["week"], first["rebuilt_weeks"]) == (3, [1, 2])
     assert again["rebuilt_weeks"] == later["rebuilt_weeks"] == []
     assert db.query(ProjectionSnapshot).count() == 4
+    # Only the current week uses forecasts, for the games left to play.
+    assert asked == [list(range(4, 19)), list(range(4, 19)), list(range(5, 19))]
+    sources = {s.week: s.data["sources"] for s in db.query(ProjectionSnapshot)}
+    assert sources == {1: [], 2: [], 3: ["ESPN", "DraftKings"], 4: ["ESPN", "DraftKings"]}
 
     response = ProjectionsService.get(db, SEASON)
-    assert response["week"] == 4
+    assert (response["week"], response["sources"]) == (4, ["ESPN", "DraftKings"])
     assert [h["week"] for h in response["history"]] == [1, 2, 3, 4]
     assert [s["projected_rank"] for s in response["squads"]] == [1, 2]
     player = response["quarterbacks"][str(buf.id)]

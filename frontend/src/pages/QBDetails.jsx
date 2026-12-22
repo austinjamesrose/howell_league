@@ -35,7 +35,7 @@ function ProjectedFinish({ qb, projection }) {
       </div>
       <p className="text-text-secondary text-xs mt-3">
         Average points still to come across the simulated seasons. Awards and playoff points are weighted by
-        how often he earns them. A QB who didn&apos;t start his team&apos;s last game is projected for no more.
+        how often he earns them. A QB who isn&apos;t expected to start gets no more points.
       </p>
     </div>
   );
