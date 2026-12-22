@@ -376,7 +376,7 @@ class NFLStatsService:
         """
         Sync playoff APPEARANCES from NFL schedule/game results.
 
-        League rules 8.2.15-8.2.19 and 8.4: appearance points go to the QB
+        League rules 6.2.15-6.2.19 and 6.4: appearance points go to the QB
         who STARTS in each playoff round, for both teams, win or lose, and
         they are cumulative. The Super Bowl winner's starter also gets the
         25-point Super Bowl Win bonus.

@@ -270,7 +270,7 @@ def sync_nfl_teams(season: int = 2026, db: Session = Depends(get_db)):
 def sync_playoff_wins(season: int = 2026, db: Session = Depends(get_db)):
     """
     Sync playoff appearances from NFL game results.
-    Credits the starting QB on BOTH teams in each playoff round (rule 8.4).
+    Credits the starting QB on BOTH teams in each playoff round (rule 6.4).
 
     Points per appearance (cumulative):
     - Wild Card: 3 points
