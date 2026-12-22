@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api';
 import { useSeason } from '../context/SeasonContext';
+import { useProjections } from '../hooks/useProjections';
 
 export default function Rosters() {
   const { season } = useSeason();
+  const projections = useProjections(season);
   const [squads, setSquads] = useState([]);
   const [selectedSquad, setSelectedSquad] = useState(null);
   const [roster, setRoster] = useState(null);
@@ -163,6 +165,11 @@ export default function Rosters() {
                         {qb.total_points.toFixed(2)}
                       </div>
                       <div className="hidden sm:block text-xs text-text-muted">total points</div>
+                      {projections?.quarterbacks[qb.qb_id] && (
+                        <div className="font-mono text-xs text-text-secondary">
+                          proj {projections.quarterbacks[qb.qb_id].projected_points.toFixed(0)}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </Link>

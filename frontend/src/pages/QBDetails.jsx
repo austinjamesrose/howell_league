@@ -1,10 +1,50 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { api } from '../services/api';
+import { useProjections } from '../hooks/useProjections';
+
+// Points still to come, on average, from each source.
+function ProjectedFinish({ qb, projection }) {
+  const { stats, wins, weekly_monthly_awards, season_awards, playoffs } = projection.breakdown;
+  const sources = [
+    ['Games and wins', stats + wins - qb.breakdown.weekly_stats.total],
+    ['Player of Week/Month', weekly_monthly_awards],
+    ['MVP and Rookie votes', season_awards],
+    ['Playoffs', playoffs - qb.breakdown.playoffs.total],
+  ];
+
+  return (
+    <div className="mb-6 sm:mb-8">
+      <div className="flex items-baseline justify-between gap-3 mb-4">
+        <h2 className="font-oswald text-xl font-semibold text-white uppercase tracking-wide">
+          Projected Finish
+        </h2>
+        <span className="font-mono text-3xl font-bold text-white">
+          {projection.projected_points.toFixed(0)}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+        {sources.map(([label, points]) => (
+          <div key={label} className="bg-dark-primary p-3 sm:p-4 rounded-lg border border-border-subtle">
+            <div className="text-text-muted text-xs uppercase tracking-wide mb-1">{label}</div>
+            <div className="font-mono text-2xl font-bold text-white">
+              +{Math.max(0, points).toFixed(1)}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="text-text-secondary text-xs mt-3">
+        Average points still to come across the simulated seasons. Awards and playoff points are weighted by
+        how often he earns them. A QB who isn&apos;t expected to start gets no more points.
+      </p>
+    </div>
+  );
+}
 
 export default function QBDetails() {
   const { qbId } = useParams();
   const [qb, setQB] = useState(null);
+  const projection = useProjections(qb?.season)?.quarterbacks[qbId];
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -107,6 +147,8 @@ export default function QBDetails() {
               </div>
             </div>
           </div>
+
+          {projection && <ProjectedFinish qb={qb} projection={projection} />}
 
           {/* Season Aggregate Stats */}
           {qb.breakdown.aggregate_stats && (

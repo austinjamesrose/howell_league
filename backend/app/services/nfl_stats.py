@@ -56,6 +56,26 @@ class NFLStatsService:
         return player_stats.to_pandas()
 
     @staticmethod
+    def stat_line(row) -> Dict[str, int]:
+        """The stats this league scores, from an nflverse player stats row."""
+        def count(column):
+            value = row.get(column)
+            return 0 if value is None or value != value else int(value)
+
+        return {
+            "passing_yards": count("passing_yards"),
+            "rushing_yards": count("rushing_yards"),
+            "passing_tds": count("passing_tds"),
+            "rushing_tds": count("rushing_tds"),
+            # The rules count passing, rushing and receiving TDs (trick plays)
+            "receiving_tds": count("receiving_tds"),
+            "interceptions": count("passing_interceptions"),
+            # Count every lost fumble (sacks, runs and the rare reception)
+            "fumbles": sum(count(c) for c in (
+                "sack_fumbles_lost", "rushing_fumbles_lost", "receiving_fumbles_lost")),
+        }
+
+    @staticmethod
     def sync_qb_season_stats(db: Session, season: int) -> Dict:
         """
         Sync season aggregate stats to our database.
@@ -104,32 +124,20 @@ class NFLStatsService:
                 WeeklyStat.season == season
             ).first()
 
-            # Extract stats from NFL data (season aggregates)
-            passing_yards = int(row.get('passing_yards', 0) or 0)
-            rushing_yards = int(row.get('rushing_yards', 0) or 0)
-            passing_tds = int(row.get('passing_tds', 0) or 0)
-            rushing_tds = int(row.get('rushing_tds', 0) or 0)
-            # The rules count passing, rushing and receiving TDs (trick plays)
-            receiving_tds = int(row.get('receiving_tds', 0) or 0)
-            interceptions = int(row.get('passing_interceptions', 0) or 0)
-            # Count every lost fumble (sacks, runs and the rare reception)
-            fumbles_lost = sum(
-                int(row.get(col, 0) or 0)
-                for col in ('sack_fumbles_lost', 'rushing_fumbles_lost', 'receiving_fumbles_lost')
-            )
+            line = NFLStatsService.stat_line(row)
 
             # Games won - will need manual entry or additional lookup
             games_won = 0  # TODO: Implement game results lookup
 
             if existing_stat:
                 # Update existing season stat
-                existing_stat.passing_yards = passing_yards
-                existing_stat.rushing_yards = rushing_yards
-                existing_stat.passing_tds = passing_tds
-                existing_stat.rushing_tds = rushing_tds
-                existing_stat.receiving_tds = receiving_tds
-                existing_stat.interceptions = interceptions
-                existing_stat.fumbles = fumbles_lost
+                existing_stat.passing_yards = line["passing_yards"]
+                existing_stat.rushing_yards = line["rushing_yards"]
+                existing_stat.passing_tds = line["passing_tds"]
+                existing_stat.rushing_tds = line["rushing_tds"]
+                existing_stat.receiving_tds = line["receiving_tds"]
+                existing_stat.interceptions = line["interceptions"]
+                existing_stat.fumbles = line["fumbles"]
                 # Note: game_won field is per-game, so we'll use manual entry for wins
                 existing_stat.points = ScoringEngine.calculate_weekly_points(existing_stat)
                 stats_updated += 1
@@ -139,13 +147,7 @@ class NFLStatsService:
                     qb_id=qb.id,
                     week=0,  # Week 0 = season aggregate
                     season=season,
-                    passing_yards=passing_yards,
-                    rushing_yards=rushing_yards,
-                    passing_tds=passing_tds,
-                    rushing_tds=rushing_tds,
-                    receiving_tds=receiving_tds,
-                    interceptions=interceptions,
-                    fumbles=fumbles_lost,
+                    **line,
                     game_won=False  # Will be updated manually for win totals
                 )
                 new_stat.points = ScoringEngine.calculate_weekly_points(new_stat)
@@ -164,14 +166,15 @@ class NFLStatsService:
         }
 
     @staticmethod
-    def _load_weekly_player_stats(season: int):
+    def load_weekly_player_stats(season: int):
         """Every player's stat line for each game of the season (pandas)."""
         return nfl.load_player_stats(seasons=[season], summary_level="week").to_pandas()
 
     @staticmethod
-    def _starting_qb(game, side: str, player_stats) -> Optional[str]:
+    def starting_qb(game, side: str, player_stats) -> Tuple[Optional[str], Optional[str]]:
         """
-        Name of the QB who started a completed game for the "home" or "away" team.
+        (player id, name) of the QB who started a completed game for the "home"
+        or "away" team.
 
         The schedule's listed starter is sometimes a QB who sat out, so he
         counts only if he has a stat line for that game. Otherwise the start
@@ -179,8 +182,10 @@ class NFLStatsService:
         left early keeps the start. Until the game's player stats are
         published, the schedule is all there is to go on.
         """
-        listed = game[f"{side}_qb_name"]
-        listed = listed if isinstance(listed, str) and listed else None
+        listed = tuple(
+            value if isinstance(value, str) and value else None
+            for value in (game[f"{side}_qb_id"], game[f"{side}_qb_name"])
+        )
 
         played = player_stats[
             (player_stats["week"] == game["week"]) &
@@ -189,7 +194,8 @@ class NFLStatsService:
         passers = played[played["attempts"] > 0]
         if passers.empty or (played["player_id"] == game[f"{side}_qb_id"]).any():
             return listed
-        return passers.loc[passers["attempts"].idxmax(), "player_display_name"]
+        starter = passers.loc[passers["attempts"].idxmax()]
+        return starter["player_id"], starter["player_display_name"]
 
     @staticmethod
     def _remove_wins(db: Session, season: int, weeks: Set[int], winners: Set[Tuple[int, int]]) -> List[Dict]:
@@ -243,7 +249,7 @@ class NFLStatsService:
         # Get rostered QB name mapping
         qb_map = NFLStatsService._get_qb_name_map(db, season)
 
-        player_stats = NFLStatsService._load_weekly_player_stats(season)
+        player_stats = NFLStatsService.load_weekly_player_stats(season)
 
         winners = set()  # (qb_id, week) of every win a rostered QB has earned
         wins_synced = 0
@@ -266,7 +272,7 @@ class NFLStatsService:
                 continue
 
             # Check if winning QB is on our roster
-            winning_qb_name = NFLStatsService._starting_qb(game, winning_side, player_stats)
+            _, winning_qb_name = NFLStatsService.starting_qb(game, winning_side, player_stats)
             if winning_qb_name not in qb_map:
                 continue
 
@@ -400,7 +406,7 @@ class NFLStatsService:
         ]
 
         qb_map = NFLStatsService._get_qb_name_map(db, season)
-        player_stats = NFLStatsService._load_weekly_player_stats(season)
+        player_stats = NFLStatsService.load_weekly_player_stats(season)
 
         starters = set()  # (qb_id, round) of every start by a rostered QB
         created = 0
@@ -412,7 +418,7 @@ class NFLStatsService:
             home_won = game['home_score'] > game['away_score']
 
             for side, won in (('home', home_won), ('away', not home_won)):
-                qb_name = NFLStatsService._starting_qb(game, side, player_stats)
+                _, qb_name = NFLStatsService.starting_qb(game, side, player_stats)
                 if qb_name not in qb_map:
                     continue
                 qb = qb_map[qb_name]
