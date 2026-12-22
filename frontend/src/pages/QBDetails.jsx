@@ -263,7 +263,7 @@ export default function QBDetails() {
           {qb.breakdown.playoffs.appearances.length > 0 && (
             <div>
               <h2 className="font-oswald text-xl font-semibold text-white uppercase tracking-wide mb-4">
-                Playoff Wins
+                Playoff Appearances
               </h2>
               <div className="space-y-2">
                 {qb.breakdown.playoffs.appearances.map((playoff, idx) => (
