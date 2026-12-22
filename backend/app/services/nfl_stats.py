@@ -2,11 +2,16 @@
 NFL Stats service using nflreadpy to fetch season aggregate QB stats.
 """
 import nflreadpy as nfl
+from nflreadpy.config import update_config
 from sqlalchemy.orm import Session
 from app.models.models import Quarterback, WeeklyStat, PlayoffAppearance, PlayoffRound
 from app.services.scoring import ScoringEngine
 from typing import Dict, List, Optional, Set, Tuple
 from datetime import datetime
+
+# nflreadpy keeps downloads in memory for 24 hours, and this process outlives
+# that. Without this, a sync reuses whatever an earlier one that day downloaded.
+update_config(cache_mode="off")
 
 # nflverse abbreviations that differ from the ones this app displays.
 NFL_TEAM_ALIASES = {"LA": "LAR"}
