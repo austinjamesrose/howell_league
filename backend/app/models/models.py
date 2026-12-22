@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey, Enum, UniqueConstraint
+from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey, Enum, UniqueConstraint, DateTime, JSON
 from sqlalchemy.orm import relationship
 from app.database.config import Base
 import enum
@@ -90,6 +90,24 @@ class AwardWinner(Base):
     conference = Column(String, nullable=True)   # "AFC" / "NFC"
     source = Column(String, nullable=False)      # "manual" or the NFL.com article URL
 
+class AwardAnnouncement(Base):
+    """
+    An AFC/NFC Offensive Player of the Week or Month the NFL has announced,
+    whoever won it. award_winners holds only rostered QBs, so on its own it
+    can't tell "not announced yet" from "a running back won".
+    """
+    __tablename__ = "award_announcements"
+    __table_args__ = (
+        UniqueConstraint("season", "award", "period", "conference", name="uq_award_announcement"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    season = Column(Integer, nullable=False, index=True)
+    award = Column(String, nullable=False)       # "CONF_POW" or "CONF_POM"
+    period = Column(String, nullable=False)      # week number ("14") or month ("November")
+    conference = Column(String, nullable=False)  # "AFC" / "NFC"
+    player_name = Column(String, nullable=False)
+
 class PlayoffRound(str, enum.Enum):
     WILD_CARD = "WILD_CARD"
     DIVISIONAL = "DIVISIONAL"
@@ -124,3 +142,18 @@ class DraftPick(Base):
     team = Column(String, nullable=False)
     qb_name = Column(String, nullable=False)
     note = Column(String, nullable=True)
+
+class ProjectionSnapshot(Base):
+    """
+    Projected end-of-season totals and standings as they stood after one NFL
+    week. Each week keeps its latest run, so the season's projections can be
+    followed week by week. `data` is built by app/services/projections.py.
+    """
+    __tablename__ = "projection_snapshots"
+    __table_args__ = (UniqueConstraint("season", "week", name="uq_projection_season_week"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    season = Column(Integer, nullable=False, index=True)
+    week = Column(Integer, nullable=False)  # last completed week; 0 before the season, 19-22 playoffs
+    generated_at = Column(DateTime(timezone=True), nullable=False)
+    data = Column(JSON, nullable=False)

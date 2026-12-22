@@ -347,6 +347,21 @@ def sync_awards(season: int = 2026, full: bool = False, dry_run: bool = False,
         raise HTTPException(status_code=500, detail=f"Failed to sync awards: {str(e)}")
 
 
+@router.post("/sync-projections/")
+def sync_projections(season: int = 2026, db: Session = Depends(get_db)):
+    """
+    Simulate the rest of the season and store each QB's projected total and the
+    projected standings for the current week. Safe to run repeatedly.
+    """
+    from app.services.projections import ProjectionsService
+
+    try:
+        return {"message": f"Projected the {season} season", **ProjectionsService.update(db, season)}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to update projections: {str(e)}")
+
+
 @router.get("/debug-nfl-columns/")
 def debug_nfl_columns(season: int = 2024):
     """

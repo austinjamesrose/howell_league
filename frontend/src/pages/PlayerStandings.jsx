@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api';
 import { useSeason } from '../context/SeasonContext';
+import { useProjections } from '../hooks/useProjections';
 
 export default function PlayerStandings() {
   const { season } = useSeason();
+  const projections = useProjections(season);
+  const projectedPoints = (player) => projections?.quarterbacks[player.id]?.projected_points;
   const [players, setPlayers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -100,12 +103,19 @@ export default function PlayerStandings() {
                     {player.nfl_team} • {isFreeAgent ? 'Free Agent' : player.squad_name}
                   </div>
                 </div>
-                <span className={`
-                  font-mono text-lg font-bold shrink-0
-                  ${isTopThree ? 'text-gold' : 'text-white'}
-                `}>
-                  {player.total_points.toFixed(2)}
-                </span>
+                <div className="text-right shrink-0">
+                  <div className={`
+                    font-mono text-lg font-bold leading-tight
+                    ${isTopThree ? 'text-gold' : 'text-white'}
+                  `}>
+                    {player.total_points.toFixed(2)}
+                  </div>
+                  {projectedPoints(player) !== undefined && (
+                    <div className="font-mono text-xs text-text-secondary">
+                      proj {projectedPoints(player).toFixed(0)}
+                    </div>
+                  )}
+                </div>
               </Link>
             );
           })}
@@ -130,6 +140,11 @@ export default function PlayerStandings() {
                 <th className="px-3 lg:px-6 py-3 text-right text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
                   Points
                 </th>
+                {projections && (
+                  <th className="px-3 lg:px-6 py-3 text-right text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                    Projected
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -182,6 +197,11 @@ export default function PlayerStandings() {
                         {player.total_points.toFixed(2)}
                       </span>
                     </td>
+                    {projections && (
+                      <td className="px-3 lg:px-6 py-4 whitespace-nowrap text-right font-mono text-text-secondary">
+                        {projectedPoints(player)?.toFixed(0)}
+                      </td>
+                    )}
                   </tr>
                 );
               })}

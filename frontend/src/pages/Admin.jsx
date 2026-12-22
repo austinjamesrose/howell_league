@@ -237,6 +237,20 @@ export default function Admin() {
     }
   };
 
+  const handleSyncProjections = async () => {
+    try {
+      setSyncing(true);
+      setMessage({ type: 'info', text: `Simulating the rest of ${syncForm.season}...` });
+      const result = await api.syncProjections(syncForm.season);
+      setMessage({ type: 'success', text: `${result.message} - After week ${result.week}` });
+    } catch (err) {
+      console.error(err);
+      showAdminError('Failed to update projections.');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   const tabs = [
     { id: 'sync', label: 'Sync Stats' },
     { id: 'weekly', label: 'Manual Entry' },
@@ -414,6 +428,17 @@ export default function Admin() {
                 >
                   {syncing ? 'Seeding...' : 'Seed POW/POM Awards'}
                 </button>
+
+                <button
+                  type="button"
+                  onClick={handleSyncProjections}
+                  disabled={syncing}
+                  className={`w-full py-3 rounded-lg font-oswald font-medium uppercase tracking-wide transition-all ${
+                    syncing ? 'bg-text-muted cursor-not-allowed text-dark-primary' : 'bg-dark-elevated hover:bg-border text-white border border-border'
+                  }`}
+                >
+                  {syncing ? 'Working...' : 'Update Projections'}
+                </button>
               </div>
 
               <div className="mt-4 p-4 bg-dark-primary rounded-lg border border-border-subtle">
@@ -425,6 +450,7 @@ export default function Admin() {
                   <li>• <strong className="text-white">Sync Wins:</strong> Credits wins to starting QBs</li>
                   <li>• <strong className="text-white">Sync Playoffs:</strong> Credits each playoff starter, win or lose</li>
                   <li>• <strong className="text-white">Seed Awards:</strong> Adds POW/POM bonuses</li>
+                  <li>• <strong className="text-white">Update Projections:</strong> Simulates the rest of the season; run it last</li>
                 </ul>
               </div>
             </form>

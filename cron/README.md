@@ -6,14 +6,21 @@ both possible UTC hours and the script only does the work when the time in New
 York matches. It skips March through August.
 
 - **Tuesday 8 AM Eastern, full sync:** calls `/api/admin/sync-stats/`,
-  `/api/admin/sync-wins/`, `/api/admin/sync-teams/`, `/api/admin/sync-playoffs/`
-  and `/api/admin/sync-awards/` for the current season.
+  `/api/admin/sync-wins/`, `/api/admin/sync-teams/`, `/api/admin/sync-playoffs/`,
+  `/api/admin/sync-awards/` and `/api/admin/sync-projections/` for the current
+  season.
   Wins and playoff appearances go to the listed starter only if he has a stat
   line for the game; otherwise the teammate with the most pass attempts gets
   them. Credits that turn out to be wrong are removed and logged as `removed`.
-- **Wednesday and Thursday 6 PM Eastern, awards only:** calls
+- **Wednesday and Thursday 6 PM Eastern, awards and projections:** calls
   `/api/admin/sync-awards/`, which adds the AFC/NFC Offensive Player of the
-  Week and Month points for rostered QBs from NFL.com's announcements.
+  Week and Month points for rostered QBs from NFL.com's announcements, then
+  `/api/admin/sync-projections/`, so the projections reflect them.
+
+Projections simulate the rest of the season 10,000 times and assume each NFL
+team's most recent starter plays every remaining game. If a sync step fails, the
+projections wait for the next good run. See
+`backend/app/services/season_simulator.py`.
 
 Schedule for both: `0 12,13,22,23 * * 2,3,4`. With the older Tuesday-only
 schedule (`0 12,13 * * 2`) the awards are still picked up, on the following

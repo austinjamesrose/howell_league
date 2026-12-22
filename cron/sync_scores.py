@@ -3,9 +3,10 @@ Weekly score sync, run by the Railway cron service "score-sync".
 
 Tuesday 8 AM Eastern: the full sync. Calls the backend's sync endpoints in
 order: season stats, QB wins, each rostered QB's current NFL team, playoff
-appearances, then Player of the Week/Month awards from NFL.com.
+appearances, Player of the Week/Month awards from NFL.com, then the season
+projections.
 
-Wednesday and Thursday 6 PM Eastern: awards only. The NFL announces the
+Wednesday and Thursday 6 PM Eastern: awards and projections only. The NFL announces the
 Players of the Week on Wednesday and the Players of the Month early in the
 following month (usually a Thursday), so these runs add the points the same
 day. Thursday's run also catches a Wednesday announcement that came late.
@@ -70,6 +71,17 @@ def sync_awards(season, password):
     return True
 
 
+def sync_projections(season, password):
+    """Projection step, last because it builds on the scores and awards. Never raises."""
+    try:
+        result = post("/api/admin/sync-projections/", season, password)
+    except Exception as e:
+        print(f"projections failed: {e}", file=sys.stderr)
+        return False
+    print("projections:", result)
+    return True
+
+
 def test_awards(season, password):
     """Award step over the whole season with dry_run=true: changes nothing."""
     try:
@@ -121,7 +133,8 @@ def main():
     season = current_season(now)
     print(f"{now:%Y-%m-%d %H:%M %Z}: {mode} sync for {season} season")
     if mode == "awards":
-        return 0 if sync_awards(season, password) else 1
+        awards_ok = sync_awards(season, password)
+        return 0 if sync_projections(season, password) and awards_ok else 1
 
     try:
         print("stats:", post("/api/admin/sync-stats/", season, password))
@@ -134,7 +147,8 @@ def main():
         # Still try the awards; they don't depend on the stats.
         sync_awards(season, password)
         return 1
-    return 0 if sync_awards(season, password) else 1
+    awards_ok = sync_awards(season, password)
+    return 0 if sync_projections(season, password) and awards_ok else 1
 
 
 if __name__ == "__main__":

@@ -26,7 +26,7 @@ from typing import Dict, List, Optional
 from sqlalchemy.orm import Session
 
 from app.data.awards import PLAYERS_OF_MONTH, PLAYERS_OF_WEEK
-from app.models.models import AwardWinner, BonusType, Quarterback, SeasonBonus
+from app.models.models import AwardAnnouncement, AwardWinner, BonusType, Quarterback, SeasonBonus
 from app.services import nfl_awards_source as source
 from app.services.scoring import ScoringEngine
 
@@ -75,6 +75,21 @@ class AwardsService:
         else:
             db.flush()
         return {"recorded": added, "not_on_roster": missing}
+
+    @staticmethod
+    def _record_announcements(db: Session, season: int, announcements) -> None:
+        """Remember which awards are out, including those no rostered QB won."""
+        known = {
+            (a.award, a.period, a.conference)
+            for a in db.query(AwardAnnouncement).filter(AwardAnnouncement.season == season)
+        }
+        for a in announcements:
+            key = (AWARD_TYPES[a.award].value, a.period, a.conference)
+            if key in known:
+                continue
+            known.add(key)
+            db.add(AwardAnnouncement(season=season, award=key[0], period=a.period,
+                                     conference=a.conference, player_name=a.player_name))
 
     @staticmethod
     def _desired_counts(db: Session, season: int, roster: Dict[str, Quarterback]) -> Counter:
@@ -154,6 +169,7 @@ class AwardsService:
         recorded = AwardsService._recorded_keys(db, season)
 
         announcements, problems = source.fetch_announcements(season, today, full=full, fetch=fetch)
+        AwardsService._record_announcements(db, season, announcements)
         found: List[Dict] = []
         new: List[Dict] = []
         unrostered: List[str] = []

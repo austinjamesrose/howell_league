@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { api } from '../services/api';
 import { useSeason } from '../context/SeasonContext';
+import { useProjections } from '../hooks/useProjections';
+import ProjectedStandings from '../components/ProjectedStandings';
 
 export default function Home() {
   const { season, dues, prizePool, lastPlacePenalty } = useSeason();
+  const projections = useProjections(season);
   const [standings, setStandings] = useState([]);
   const [worstQB, setWorstQB] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -266,6 +269,10 @@ export default function Home() {
           </table>
         </div>
       </div>
+
+      {projections && standings.length > 0 && (
+        <ProjectedStandings projections={projections} standings={standings} />
+      )}
 
       {/* Top 5 QBs Grid */}
       {standings.length > 0 && (

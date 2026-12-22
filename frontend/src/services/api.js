@@ -44,6 +44,12 @@ export const api = {
     return handleResponse(response);
   },
 
+  // Simulated end-of-season totals and standings
+  getProjections: async (season = 2026) => {
+    const response = await fetch(`${API_BASE_URL}/api/projections/?season=${season}`);
+    return handleResponse(response);
+  },
+
   // Squads
   getSquads: async (season = 2026) => {
     const response = await fetch(`${API_BASE_URL}/api/squads/?season=${season}`);
@@ -84,6 +90,8 @@ export const api = {
   syncQBWins: (season = 2026) => adminPost(`/api/admin/sync-wins/?season=${season}`),
 
   syncPlayoffs: (season = 2026) => adminPost(`/api/admin/sync-playoffs/?season=${season}`),
+
+  syncProjections: (season = 2026) => adminPost(`/api/admin/sync-projections/?season=${season}`),
 
   seedAwards: (season = 2026) => adminPost(`/api/admin/seed-awards/?season=${season}`),
 };
