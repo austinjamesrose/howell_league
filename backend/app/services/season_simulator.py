@@ -9,7 +9,8 @@ Each run:
    betting line, or, for games without one yet, the gap between two team
    ratings fitted to the lines so far. Ratings drift the further out a game is.
 2. Starts the QB the fantasy sites project for that game. Without a projection,
-   whoever started the team's previous game plays on.
+   whoever started the team's previous game plays on. A team whose playoff seed
+   can no longer change rests its QB, who is back for the playoffs.
 3. Draws each starter's points around his projection for that game or, without
    one, around his own scoring rate. He scores more in runs where his team beats
    expectations.
@@ -58,6 +59,12 @@ POM_WEIGHTS = (-2.236, 1.226, 0.320)   # 1, (points - 100) / 25, wins - 3
 MVP_WEIGHTS = (-4.774, 1.797, 0.649)   # 1, (points - 300) / 50, wins - 10
 ROY_WEIGHTS = (-8.031, 2.820)          # 1, points / 100
 POM_MIN_STARTS = 2
+
+# A team has clinched its seed when it ends up with the same one however the
+# remaining games go. That's checked by drawing random results for them, this
+# many times, in the season's last weeks (seeds are hardly ever settled earlier).
+CLINCH_WEEKS = 2
+CLINCH_TRIES = 60
 
 # Matching the Super Bowl odds: rounds of adjustment, points of team strength per
 # unit of log-odds still missing, and the most a team may be moved.
@@ -236,15 +243,17 @@ class _Season:
 
     def _starters(self) -> np.ndarray:
         """
-        Player column of each team's starter: whoever started its last game or,
-        before the season, the starter listed for its first one.
+        [run, team] player column of each team's regular starter. It begins with
+        the starter listed for the team's first game and follows whoever starts,
+        except while the team rests its QB.
         """
         starter = {}
         for g in self.inp.games.sort_values("week").itertuples():
             for team, qb in ((g.home_team, g.home_qb), (g.away_team, g.away_qb)):
-                if isinstance(qb, str) and (g.played or team not in starter):
-                    starter[team] = qb
-        return np.array([self.players.get(starter.get(team), self.unknown) for team in TEAMS])
+                if isinstance(qb, str):
+                    starter.setdefault(team, qb)
+        columns = [self.players.get(starter.get(team), self.unknown) for team in TEAMS]
+        return np.tile(np.array(columns), (self.runs, 1))
 
     # --- Games ---------------------------------------------------------------
 
@@ -264,25 +273,40 @@ class _Season:
             expected = np.full(self.runs, line)
         return expected, expected + self.rng.normal(0, MARGIN_SD, self.runs)
 
-    def _start(self, team: int, week: int, over_expected: np.ndarray) -> Tuple[int, np.ndarray]:
-        """The player column starting for `team` and his points in each run."""
+    def _start(self, team: int, week: int, over_expected: np.ndarray,
+               resting: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        """
+        The player column starting for `team` and his points in each run.
+        `resting` marks the runs where the team has clinched its seed.
+        """
+        regular = self.starter[:, team].copy()
         projection = self.inp.projected.get((TEAMS[team], week))
         if projection:
-            player, mean = projection
-            self.starter[team], spread = self.players[player], PROJECTED_START_SD
+            player, mean = self.players[projection[0]], projection[1]
+            # If the sites already project a backup, he gets the rest week's start.
+            # Otherwise we don't know who will, and the points go to nobody.
+            starter = np.where(resting & (regular == player), self.unknown, player)
+            self.starter[~resting, team] = player
         else:
-            mean, spread = self.rate[:, self.starter[team]], START_SD
-        points = mean + POINTS_PER_MARGIN * over_expected + self.rng.normal(0, spread, self.runs)
-        return self.starter[team], points
+            player, mean = -1, 0.0
+            starter = np.where(resting, self.unknown, regular)
+        projected = starter == player
+        mean = np.where(projected, mean, self.rate[self.run, starter])
+        spread = np.where(projected, PROJECTED_START_SD, START_SD)
+        return starter, mean + POINTS_PER_MARGIN * over_expected + spread * self.rng.normal(size=self.runs)
 
     def play_regular_season(self):
         regular = self.inp.games[self.inp.games["game_type"] == "REG"]
+        last_week = regular["week"].max()
         months = {}   # month -> [points, wins, starts], each [run, player]
         for week, slate in regular.groupby("week"):
             starters = np.full((self.runs, 32), self.unknown)
             points = np.zeros((self.runs, 32))
             won = np.zeros((self.runs, 32), dtype=bool)
             playing = np.zeros(32, dtype=bool)
+            clinched = np.zeros((self.runs, 32), dtype=bool)
+            if week > last_week - CLINCH_WEEKS:
+                clinched = self._clinched(regular[regular["week"] >= week])
 
             for g in slate.itertuples():
                 h, a = TEAM_INDEX[g.home_team], TEAM_INDEX[g.away_team]
@@ -294,12 +318,14 @@ class _Season:
                     for i, qb in ((h, g.home_qb), (a, g.away_qb)):
                         if isinstance(qb, str):
                             starters[:, i] = self.players[qb]
+                            self.starter[~clinched[:, i], i] = self.players[qb]
                             points[:, i] = self.inp.game_points.get((qb, week), 0.0)
                 else:
                     home, away = np.full(self.runs, h), np.full(self.runs, a)
                     expected, margin = self._margin(home, away, week, g.line, g.neutral)
                     for i, sign in ((h, 1), (a, -1)):
-                        starters[:, i], points[:, i] = self._start(i, int(week), sign * (margin - expected))
+                        starters[:, i], points[:, i] = self._start(
+                            i, int(week), sign * (margin - expected), clinched[:, i])
                         self.components["stats"][self.run, starters[:, i]] += points[:, i]
                         self.regular_points[self.run, starters[:, i]] += points[:, i]
 
@@ -409,42 +435,97 @@ class _Season:
     # --- Playoffs ------------------------------------------------------------
 
     def _seeds(self) -> np.ndarray:
-        """
-        [run, conference, seed] team indexes. Ties break on head-to-head, then
-        division record, then conference record, then a coin flip; the NFL's
-        later tiebreakers (common games, strength of victory) are left out.
-        """
-        wins = self.team_wins
-        tied = wins[:, :, None] == wins[:, None, :]
-        division_wins = (self.beat * SAME_DIVISION).sum(2)
-        conference_wins = (self.beat * SAME_CONFERENCE).sum(2)
-
-        def head_to_head(group):
-            against = tied & group
-            played = (against * self.meetings).sum(2)
-            return np.divide((against * self.beat).sum(2), played, out=np.full(wins.shape, 0.5), where=played > 0)
-
-        coin = self.rng.random(wins.shape)
-        in_division = (wins * 1e8 + head_to_head(SAME_DIVISION) * 1e6 + division_wins * 1e3
-                       + conference_wins * 10 + coin)
-        champions = np.zeros(wins.shape, dtype=bool)
-        for d in range(8):
-            teams = np.arange(d * 4, d * 4 + 4)
-            champions[self.run, teams[in_division[:, teams].argmax(1)]] = True
-
-        # Across divisions head-to-head only settles two-team ties.
-        same_kind = champions[:, :, None] == champions[:, None, :]
-        pair = (tied & SAME_CONFERENCE & same_kind).sum(2) == 2
-        h2h = np.where(pair, head_to_head(SAME_CONFERENCE & same_kind), 0.5)
-        overall = champions * 1e10 + wins * 1e8 + h2h * 1e6 + conference_wins * 1e3 + coin
-
+        """[run, conference, seed] team indexes once the regular season is over."""
         seeds = np.zeros((self.runs, 2, 7), dtype=int)
         for c in range(2):
-            teams = np.flatnonzero(CONFERENCE == c)
-            order = np.argsort(-overall[:, teams], axis=1)
+            teams = np.arange(c * 16, c * 16 + 16)
+            order = np.argsort(-self._standings(
+                self.team_wins[:, teams], self.beat[:, teams][:, :, teams], self.meetings[np.ix_(teams, teams)],
+                self.rng.random((self.runs, 16))), axis=1)
             seeds[:, c] = teams[order[:, :7]]
             seeds[:, c] = self._actual_seeds(c, teams[order[0]], seeds[:, c])
         return seeds
+
+    def _clinched(self, remaining: pd.DataFrame) -> np.ndarray:
+        """
+        [run, team] whether the team has clinched its playoff seed with the
+        `remaining` games to go. Their results don't count, even if they're known.
+        """
+        games = [(TEAM_INDEX[g.home_team], TEAM_INDEX[g.away_team]) for g in remaining.itertuples()]
+        clinched = np.zeros((self.runs, 32), dtype=bool)
+        for c in range(2):
+            teams = slice(c * 16, c * 16 + 16)
+            meetings = self.meetings[teams, teams].copy()
+            for h, a in games:
+                if CONFERENCE[h] == CONFERENCE[a] == c:
+                    meetings[h % 16, a % 16] += 1
+                    meetings[a % 16, h % 16] += 1
+            runs, seed = self.run, None        # runs where some team may have clinched
+            for attempt in range(CLINCH_TRIES):
+                # Coin flips reach every combination of results. Every other try
+                # ranks the teams and lets the better one win, which finds the
+                # long shots where one team wins out and another loses out.
+                if attempt % 2:
+                    form = self.rng.random((len(runs), 32), dtype=np.float32)
+                wins, beat = self.team_wins[runs, teams], self.beat[runs, teams, teams]
+                for h, a in games:
+                    if c not in (CONFERENCE[h], CONFERENCE[a]):
+                        continue
+                    home_won = form[:, h] > form[:, a] if attempt % 2 else self.rng.random(len(runs)) < 0.5
+                    if CONFERENCE[h] == c:
+                        wins[:, h % 16] += home_won
+                    if CONFERENCE[a] == c:
+                        wins[:, a % 16] += ~home_won
+                    if CONFERENCE[h] == CONFERENCE[a]:
+                        beat[:, h % 16, a % 16] += home_won
+                        beat[:, a % 16, h % 16] += ~home_won
+                order = np.argsort(-self._standings(wins, beat, meetings, self.rng.random(wins.shape)), axis=1)
+                now = np.empty_like(order)
+                np.put_along_axis(now, order, np.arange(16)[None, :], axis=1)
+                if seed is None:
+                    seed, same = now, now < 7
+                same &= now == seed
+                keep = same.any(axis=1)
+                if not keep.all():
+                    runs, seed, same = runs[keep], seed[keep], same[keep]
+                if not len(runs):
+                    break
+            clinched[runs, teams] = same
+        return clinched
+
+    @staticmethod
+    def _standings(wins: np.ndarray, beat: np.ndarray, meetings: np.ndarray, coin: np.ndarray) -> np.ndarray:
+        """
+        [run, team] value that sorts one conference's 16 teams into playoff
+        order, from their wins, their wins over each other and how often they
+        met. Ties break on head-to-head, then division record, then conference
+        record, then the coin; the NFL's later tiebreakers (common games,
+        strength of victory) are left out.
+        """
+        runs = len(wins)
+        conference_wins = beat.sum(2)
+        tiebreak = np.empty(wins.shape)
+        champions = np.zeros(wins.shape, dtype=bool)
+        for d in range(0, 16, 4):
+            division = slice(d, d + 4)
+            w, b = wins[:, division], beat[:, division, division]
+            tied = w[:, :, None] == w[:, None, :]
+            played = (tied * meetings[division, division]).sum(2)
+            head_to_head = np.divide((tied * b).sum(2), played, out=np.full(w.shape, 0.5), where=played > 0)
+            tiebreak[:, division] = (w * 1e8 + head_to_head * 1e6 + b.sum(2) * 1e3
+                                     + conference_wins[:, division] * 10 + coin[:, division])
+            champions[np.arange(runs), d + tiebreak[:, division].argmax(1)] = True
+
+        # Across divisions head-to-head only settles two-team ties.
+        kind = wins + 100 * champions
+        tied = kind[:, :, None] == kind[:, None, :]
+        head_to_head = np.full(wins.shape, 0.5)
+        run, team = np.nonzero(tied.sum(2) == 2)
+        tied[:, np.arange(16), np.arange(16)] = False
+        other = tied[run, team].argmax(1)
+        met = meetings[team, other]
+        head_to_head[run, team] = np.where(met > 0, beat[run, team, other] / np.maximum(met, 1), 0.5)
+        return champions * 1e10 + wins * 1e8 + head_to_head * 1e6 + conference_wins * 1e3 + coin
 
     def _actual_seeds(self, conference: int, ranked: np.ndarray, simulated: np.ndarray) -> np.ndarray:
         """Once the wild card games are on the schedule, use the real bracket."""
@@ -464,6 +545,10 @@ class _Season:
         # One entry per scheduled playoff game: (type, home, away) -> row.
         scheduled = {(g.game_type, frozenset((TEAM_INDEX[g.home_team], TEAM_INDEX[g.away_team]))): g
                      for g in games[games["game_type"] != "REG"].itertuples()}
+        for g in games[games["played"] & (games["game_type"] != "REG")].sort_values("week").itertuples():
+            for team, qb in ((g.home_team, g.home_qb), (g.away_team, g.away_qb)):
+                if isinstance(qb, str):
+                    self.starter[:, TEAM_INDEX[team]] = self.players[qb]
         rank = np.empty((self.runs, 32), dtype=int)   # seed of each team
         seeds = self._seeds()
         for c in range(2):
@@ -540,7 +625,7 @@ class _Season:
             edge = self.playoff_edge[home] - self.playoff_edge[away]
             _, margin = self._margin(home, away, week, line, neutral, edge)
             home_won = margin > 0
-            starters = [self.starter[home], self.starter[away]]
+            starters = [self.starter[self.run, home], self.starter[self.run, away]]
 
         for qb, won in ((starters[0], home_won), (starters[1], ~home_won)) if credit else ():
             lost = ScoringEngine.get_playoff_points(PLAYOFF_ROUNDS[kind], False)

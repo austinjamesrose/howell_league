@@ -20,7 +20,8 @@ York matches. It skips March through August.
 Projections simulate the rest of the season 10,000 times. They read weekly QB
 stat projections from Sleeper and ESPN (scored by league rules) and DraftKings'
 Super Bowl, MVP and Rookie of the Year odds from ESPN. A team's last starter
-keeps the job unless every site projects someone else. One fantasy site can be
+keeps the job unless every site projects someone else. A team that has clinched
+its playoff seed rests its QB, who is back for the playoffs. One fantasy site can be
 down. If both are, or the odds are, or a sync step fails, the site keeps its
 last projections until the next good run. These feeds are undocumented, so look
 in `backend/app/services/forecasts.py` first if projections stop updating. The

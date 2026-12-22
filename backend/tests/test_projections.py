@@ -11,7 +11,7 @@ from app.services import nfl_awards_source as source
 from app.services.awards import AwardsService
 from app.services.forecasts import ForecastError, Forecasts, PlayerForecast, fair_odds, fetch_forecasts
 from app.services.projections import NFLData, ProjectionsService, add_forecasts, build_inputs, summarize
-from app.services.season_simulator import CONFERENCE_NAMES, TEAMS, simulate
+from app.services.season_simulator import CONFERENCE_NAMES, TEAM_INDEX, TEAMS, _Season, simulate
 
 SEASON = 2026
 WEEKS = 18
@@ -140,6 +140,56 @@ def test_projected_points_and_starter_carry_through_the_season():
     assert result.components["playoffs"][:, result.players["BUF1"]].sum() == 0
 
 
+def rest(monkeypatch, team, week):
+    """Make `team` have its seed clinched going into `week`."""
+    def clinched(self, remaining):
+        result = np.zeros((self.runs, 32), dtype=bool)
+        result[:, TEAM_INDEX[team]] = remaining["week"].min() == week
+        return result
+    monkeypatch.setattr(_Season, "_clinched", clinched)
+
+
+def test_clinched_team_rests_its_starter_until_the_playoffs(monkeypatch):
+    rest(monkeypatch, "BUF", 18)
+    sites = {17: [forecast("BUF1", 30)], 18: [forecast("BUF1", 30)]}
+    result = simulate(with_forecasts(nfl_data(16), weekly={"ESPN": sites}), ["BUF1", "BUF2"], runs=2000)
+
+    assert result.components["stats"][:, result.players["BUF1"]].mean() == pytest.approx(16 * 22 + 30, abs=1)
+    assert result.components["stats"][:, result.players["BUF2"]].sum() == 0    # no site says who fills in
+    assert result.components["playoffs"][:, result.players["BUF1"]].sum() > 0
+
+
+def test_backup_gets_the_rest_week_but_not_the_playoffs(monkeypatch):
+    rest(monkeypatch, "BUF", 18)
+    # Projected by the sites before the game...
+    result = simulate(with_forecasts(nfl_data(17), weekly={"ESPN": {18: [forecast("BUF2", 12)]}}), [], runs=2000)
+    assert result.components["stats"][:, result.players["BUF2"]].mean() == pytest.approx(12, abs=1)
+    assert result.components["playoffs"][:, result.players["BUF2"]].sum() == 0
+    assert result.components["playoffs"][:, result.players["BUF1"]].sum() > 0
+
+    # ...and in the box score after it.
+    played = nfl_data(18, starters=lambda team, week: qb(team, 2 if team == "BUF" and week == 18 else 1))
+    result, _ = run(played, [])
+    assert (result.components["stats"][:, result.players["BUF2"]] == 22).all()
+    assert result.components["playoffs"][:, result.players["BUF2"]].sum() == 0
+    assert result.components["playoffs"][:, result.players["BUF1"]].sum() > 0
+
+
+def test_a_seed_is_clinched_only_when_no_result_can_change_it():
+    inputs, _ = build_inputs(nfl_data(17), set())
+    season = _Season(inputs, [], 200, np.random.default_rng(0))
+    # Wins going into the last game: Buffalo two clear of the AFC, then Kansas
+    # City and Baltimore level, a game ahead of Jacksonville.
+    afc = {**dict.fromkeys(TEAMS[:16], 3), "BUF": 15, "KC": 13, "BAL": 13, "JAX": 12}
+    for team, wins in afc.items():
+        season.team_wins[:, TEAM_INDEX[team]] = wins
+    clinched = season._clinched(inputs.games[inputs.games["week"] == 18]).mean(axis=0)
+
+    assert clinched[TEAM_INDEX["BUF"]] == 1
+    assert clinched[TEAM_INDEX["KC"]] == clinched[TEAM_INDEX["BAL"]] == clinched[TEAM_INDEX["JAX"]] == 0
+    assert clinched[TEAM_INDEX["NYJ"]] == 0      # out of it, so nothing to rest for
+
+
 def test_titles_and_awards_match_the_betting_odds():
     data = nfl_data(16)
     data.players.loc[data.players["gsis_id"] == "KC2", "rookie_season"] = SEASON
@@ -226,7 +276,6 @@ def test_played_playoff_games_keep_their_results():
     # Both wild card rounds, using the matchups the standings produce.
     data = nfl_data(WEEKS)
     inputs, _ = build_inputs(data, set())
-    from app.services.season_simulator import _Season
     season = _Season(inputs, [], 1, np.random.default_rng(0))
     season.play_regular_season()
     seeds = season._seeds()[0]
