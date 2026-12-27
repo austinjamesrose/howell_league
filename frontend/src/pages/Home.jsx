@@ -94,12 +94,12 @@ export default function Home() {
 
   const getRowStyles = (rank, totalTeams) => {
     if (rank === 1) {
-      return 'border-glow-gold bg-gold/5 animate-pulse-gold';
+      return 'bg-gold/15';
     }
     if (rank === totalTeams) {
-      return 'border-glow-danger bg-danger/5';
+      return 'bg-danger/15';
     }
-    return 'border-l-3 border-transparent hover:bg-dark-elevated';
+    return 'hover:bg-dark-elevated';
   };
 
   if (loading) {
@@ -317,7 +317,7 @@ export default function Home() {
 
       {/* Hall of Shame - Worst QB */}
       {worstQB && (
-        <div className="relative overflow-hidden rounded-lg border-2 border-danger animate-pulse-danger scanlines">
+        <div className="relative overflow-hidden rounded-lg border-2 border-danger scanlines">
           {/* Background gradient */}
           <div className="absolute inset-0 bg-gradient-to-br from-danger/20 via-danger-dim/10 to-dark-primary" />
 

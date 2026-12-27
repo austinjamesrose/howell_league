@@ -75,7 +75,7 @@ function Timeline({ activeKey }) {
                 <span
                   className={`relative z-10 flex items-center justify-center rounded-full border-2 transition-all ${
                     active
-                      ? 'w-6 h-6 bg-gold border-gold shadow-glow-gold'
+                      ? 'w-6 h-6 bg-gold border-gold'
                       : 'w-4 h-4 mt-1 mb-1 bg-dark-surface border-border group-hover:border-gold/60'
                   }`}
                 >
@@ -135,7 +135,7 @@ function SeasonView({ entry, draft, draftsLoading }) {
       {/* Hero */}
       <section
         className={`relative overflow-hidden rounded-xl border px-5 sm:px-8 py-6 sm:py-8 bg-noise ${
-          isCurrent ? 'border-gold/40 bg-gold/5 shadow-glow-gold' : 'border-border-subtle bg-dark-surface'
+          isCurrent ? 'border-gold/40 bg-gold/5' : 'border-border-subtle bg-dark-surface'
         }`}
       >
         <span

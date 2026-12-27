@@ -51,16 +51,6 @@ a, button {
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
   }
 
-  .border-glow-gold {
-    border-left: 3px solid theme('colors.gold.DEFAULT');
-    box-shadow: inset 3px 0 10px rgba(245, 166, 35, 0.2);
-  }
-
-  .border-glow-danger {
-    border-left: 3px solid theme('colors.danger.DEFAULT');
-    box-shadow: inset 3px 0 10px rgba(255, 71, 87, 0.2);
-  }
-
   .scrollbar-none {
     scrollbar-width: none;
   }
@@ -173,7 +163,6 @@ input::placeholder {
 
 .btn-gold:hover {
   background: linear-gradient(135deg, theme('colors.gold.bright') 0%, theme('colors.gold.DEFAULT') 100%);
-  box-shadow: 0 0 20px rgba(245, 166, 35, 0.4);
 }
 
 .btn-danger {
@@ -182,8 +171,7 @@ input::placeholder {
 }
 
 .btn-danger:hover {
-  background: linear-gradient(135deg, #FF6B81 0%, theme('colors.danger.DEFAULT') 100%);
-  box-shadow: 0 0 20px rgba(255, 71, 87, 0.4);
+  background: theme('colors.danger.DEFAULT');
 }
 
 /* ESPN-style Ticker */

@@ -83,7 +83,7 @@ export default function Rosters() {
               px-3 py-2 sm:px-5 sm:py-2.5 rounded-lg font-display font-medium uppercase
               tracking-wide text-xs sm:text-sm transition-all duration-200
               ${selectedSquad === squad.id
-                ? 'bg-gold text-dark-primary shadow-glow-gold'
+                ? 'bg-gold text-dark-primary'
                 : 'bg-dark-surface text-text-secondary hover:text-white hover:bg-dark-elevated border border-border-subtle'
               }
             `}
