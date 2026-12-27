@@ -61,11 +61,11 @@ export default function PlayerStandings() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="text-center">
+      <div>
         <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
           Player Standings
         </h1>
-        <p className="text-text-secondary font-mono text-xs sm:text-sm">
+        <p className="text-text-secondary text-xs sm:text-sm">
           All quarterbacks ranked by total points
         </p>
       </div>

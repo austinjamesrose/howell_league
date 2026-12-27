@@ -119,11 +119,11 @@ export default function Home() {
       </dl>
 
       {/* Page Header */}
-      <div className="text-center">
+      <div>
         <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
           League Standings
         </h1>
-        <p className="text-text-secondary font-mono text-xs sm:text-sm">
+        <p className="text-text-secondary text-xs sm:text-sm">
           Each team&apos;s five best quarterbacks count toward its {season} total.
         </p>
       </div>
@@ -255,7 +255,7 @@ export default function Home() {
               {standings.map((squad) => (
                 <div
                   key={squad.squad_id}
-                  className="bg-dark-primary p-4 rounded-lg border border-border-subtle card-hover"
+                  className="bg-dark-primary p-4 rounded-lg border border-border-subtle"
                 >
                   <div className="font-display font-semibold text-white uppercase tracking-wide mb-3 flex items-center gap-2">
                     {squad.rank === 1 && <span className="text-gold">👑</span>}
@@ -285,39 +285,25 @@ export default function Home() {
 
       {/* Hall of Shame - Worst QB */}
       {worstQB && (
-        <div className="relative overflow-hidden rounded-lg border-2 border-danger scanlines">
-          {/* Background gradient */}
-          <div className="absolute inset-0 bg-gradient-to-br from-danger/20 via-danger-dim/10 to-dark-primary" />
-
-          {/* Content */}
-          <div className="relative p-5 sm:p-8 text-center">
-            <div className="mb-4">
-              <span className="inline-block px-4 py-1 bg-danger/30 rounded-full text-danger text-xs font-display uppercase tracking-widest">
-                Hall of Shame
-              </span>
-            </div>
-
-            <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-bold text-danger uppercase tracking-wide mb-2">
-              Worst QB of {season}
+        <div className="rounded-lg border-2 border-danger bg-danger/15 p-5 sm:p-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 sm:gap-8">
+          <div className="min-w-0">
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-danger">
+              Hall of Shame: worst QB of {season}
             </h2>
-
-            <p className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white uppercase tracking-wide mb-2">
+            <p className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white uppercase tracking-wide mt-2">
               {worstQB.name}
             </p>
-
-            <p className="text-text-secondary text-sm sm:text-base mb-4">
+            <p className="text-text-secondary text-sm sm:text-base mt-2">
               {worstQB.nfl_team} quarterback, rostered by {worstQB.squad_name}
             </p>
-
-            <p className="font-mono text-4xl sm:text-5xl md:text-6xl font-bold text-danger mb-4">
-              {worstQB.total_points.toFixed(2)}
-              <span className="text-xl sm:text-2xl ml-2">pts</span>
-            </p>
-
-            <p className="text-text-muted text-sm italic max-w-md mx-auto">
+            <p className="text-text-secondary text-sm italic mt-1">
               "The league shall bear this name come February..."
             </p>
           </div>
+          <p className="font-mono text-4xl sm:text-5xl md:text-6xl font-bold text-danger leading-none shrink-0">
+            {worstQB.total_points.toFixed(2)}
+            <span className="text-xl sm:text-2xl ml-2">pts</span>
+          </p>
         </div>
       )}
     </div>

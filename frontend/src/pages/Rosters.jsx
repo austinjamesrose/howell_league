@@ -64,17 +64,17 @@ export default function Rosters() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="text-center">
+      <div>
         <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
           Squad Rosters
         </h1>
-        <p className="text-text-secondary font-mono text-sm">
+        <p className="text-text-secondary text-sm">
           View all quarterbacks rostered by each squad
         </p>
       </div>
 
       {/* Team Tabs */}
-      <div className="flex flex-wrap gap-2 justify-center">
+      <div className="flex flex-wrap gap-2">
         {squads.map((squad) => (
           <button
             key={squad.id}

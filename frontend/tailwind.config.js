@@ -50,17 +50,12 @@ export default {
         mono: ['IBM Plex Mono', 'monospace'],
       },
       animation: {
-        'scanline': 'scanline 8s linear infinite',
         'fade-up': 'fadeUp 0.3s ease-out both',
       },
       keyframes: {
         fadeUp: {
           '0%': { opacity: '0', transform: 'translateY(8px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
-        },
-        scanline: {
-          '0%': { transform: 'translateY(-100%)' },
-          '100%': { transform: 'translateY(100%)' },
         },
       },
     },

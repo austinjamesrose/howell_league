@@ -17,11 +17,11 @@ export default function AllTimeMoney() {
   return (
     <div className="space-y-8">
       {/* Page Header */}
-      <div className="text-center">
+      <div>
         <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
           All-Time Money
         </h1>
-        <p className="text-text-secondary font-mono text-sm">
+        <p className="text-text-secondary text-sm">
           Historical payouts since 2021
         </p>
       </div>

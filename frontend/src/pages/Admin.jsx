@@ -308,11 +308,11 @@ export default function Admin() {
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       {/* Page Header */}
-      <div className="text-center">
+      <div>
         <h1 className="font-display text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
           Admin Panel
         </h1>
-        <p className="text-text-secondary font-mono text-sm">
+        <p className="text-text-secondary text-sm">
           Manage stats, bonuses, and playoff data
         </p>
         <button
