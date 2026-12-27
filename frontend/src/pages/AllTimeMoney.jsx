@@ -106,7 +106,7 @@ export default function AllTimeMoney() {
                     key={row.team}
                     className={`
                       table-row-hover border-b border-border-subtle last:border-b-0
-                      ${isFirst ? 'bg-success/15' : ''}
+                      ${isFirst ? 'bg-success/10' : ''}
                       ${isLast ? 'bg-danger/5' : ''}
                     `}
                   >

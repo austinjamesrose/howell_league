@@ -170,7 +170,7 @@ function SeasonView({ entry, draft, draftsLoading }) {
             {entry.earned?.points !== undefined ? (
               <div className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-1.5 text-center">
                 <div className="font-mono text-xl font-bold text-danger">{formatEarned(entry.earned.points)}</div>
-                <div className="text-[10px] font-display uppercase tracking-widest text-danger/80">
+                <div className="text-[10px] font-display uppercase tracking-widest text-danger">
                   pts in {entry.earned.season}
                 </div>
               </div>
