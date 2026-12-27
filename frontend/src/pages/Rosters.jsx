@@ -65,7 +65,7 @@ export default function Rosters() {
     <div className="space-y-6">
       {/* Page Header */}
       <div className="text-center">
-        <h1 className="font-oswald text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
+        <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
           Squad Rosters
         </h1>
         <p className="text-text-secondary font-mono text-sm">
@@ -80,7 +80,7 @@ export default function Rosters() {
             key={squad.id}
             onClick={() => loadRoster(squad.id)}
             className={`
-              px-3 py-2 sm:px-5 sm:py-2.5 rounded-lg font-oswald font-medium uppercase
+              px-3 py-2 sm:px-5 sm:py-2.5 rounded-lg font-display font-medium uppercase
               tracking-wide text-xs sm:text-sm transition-all duration-200
               ${selectedSquad === squad.id
                 ? 'bg-gold text-dark-primary shadow-glow-gold'
@@ -98,7 +98,7 @@ export default function Rosters() {
         <div className="bg-dark-surface rounded-lg border border-border-subtle overflow-hidden">
           {/* Header */}
           <div className="bg-dark-elevated px-3 sm:px-6 py-4 border-b border-border-subtle">
-            <h2 className="font-oswald text-2xl font-bold text-white uppercase tracking-wide">
+            <h2 className="font-display text-2xl font-bold text-white uppercase tracking-wide">
               {roster.squad_name}
             </h2>
             <p className="text-text-secondary text-sm mt-1">
@@ -128,7 +128,7 @@ export default function Rosters() {
                     <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                       {/* Rank */}
                       <div className={`
-                        font-oswald text-xl sm:text-2xl font-bold shrink-0
+                        font-display text-xl sm:text-2xl font-bold shrink-0
                         ${qb.is_top_5 ? 'text-gold' : 'text-text-muted'}
                       `}>
                         #{qb.rank}
@@ -138,13 +138,13 @@ export default function Rosters() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 min-w-0">
                           <h3 className={`
-                            font-oswald text-base sm:text-lg font-semibold uppercase tracking-wide truncate
+                            font-display text-base sm:text-lg font-semibold uppercase tracking-wide truncate
                             ${qb.is_top_5 ? 'text-white' : 'text-text-secondary'}
                           `}>
                             {qb.name}
                           </h3>
                           {qb.is_top_5 && (
-                            <span className="hidden sm:inline bg-gold/20 text-gold text-xs px-2 py-0.5 rounded font-oswald font-medium shrink-0">
+                            <span className="hidden sm:inline bg-gold/20 text-gold text-xs px-2 py-0.5 rounded font-display font-medium shrink-0">
                               ★ TOP 5
                             </span>
                           )}

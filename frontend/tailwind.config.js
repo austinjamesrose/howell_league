@@ -44,9 +44,10 @@ export default {
         },
       },
       fontFamily: {
-        oswald: ['Oswald', 'sans-serif'],
+        // One family, two widths: condensed for headings and labels, normal for text.
+        display: [['Archivo', 'sans-serif'], { fontVariationSettings: '"wdth" 75' }],
+        body: [['Archivo', 'system-ui', 'sans-serif'], { fontVariationSettings: '"wdth" 100' }],
         mono: ['IBM Plex Mono', 'monospace'],
-        inter: ['Inter', 'sans-serif'],
       },
       boxShadow: {
         'glow-gold': '0 0 20px rgba(245, 166, 35, 0.3)',

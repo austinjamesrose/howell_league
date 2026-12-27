@@ -3,7 +3,7 @@ export default function LeagueRules() {
     <div className="space-y-8">
       {/* Page Header */}
       <div className="text-center">
-        <h1 className="font-oswald text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
+        <h1 className="font-display text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
           League Constitution
         </h1>
         <p className="text-text-secondary font-mono text-sm">
@@ -15,7 +15,7 @@ export default function LeagueRules() {
       <div className="bg-dark-surface rounded-lg border border-border-subtle overflow-hidden">
         {/* Header */}
         <div className="bg-gold/10 border-b border-gold/20 px-6 py-4">
-          <h2 className="font-oswald text-2xl font-bold text-gold uppercase tracking-wide">
+          <h2 className="font-display text-2xl font-bold text-gold uppercase tracking-wide">
             Official Rules
           </h2>
         </div>
@@ -23,7 +23,7 @@ export default function LeagueRules() {
         <div className="p-6 space-y-8">
           {/* Section 1: League Name */}
           <section>
-            <h3 className="font-oswald text-xl font-bold text-white uppercase tracking-wide mb-3 pb-2 border-b border-border-subtle">
+            <h3 className="font-display text-xl font-bold text-white uppercase tracking-wide mb-3 pb-2 border-b border-border-subtle">
               1. League Name
             </h3>
             <p className="text-text-secondary">
@@ -33,7 +33,7 @@ export default function LeagueRules() {
 
           {/* Section 2: League Dues */}
           <section>
-            <h3 className="font-oswald text-xl font-bold text-white uppercase tracking-wide mb-3 pb-2 border-b border-border-subtle">
+            <h3 className="font-display text-xl font-bold text-white uppercase tracking-wide mb-3 pb-2 border-b border-border-subtle">
               2. League Dues
             </h3>
             <ul className="space-y-3 text-text-secondary">
@@ -57,7 +57,7 @@ export default function LeagueRules() {
 
           {/* Section 3: Roster Construction */}
           <section>
-            <h3 className="font-oswald text-xl font-bold text-white uppercase tracking-wide mb-3 pb-2 border-b border-border-subtle">
+            <h3 className="font-display text-xl font-bold text-white uppercase tracking-wide mb-3 pb-2 border-b border-border-subtle">
               3. Roster Construction
             </h3>
             <ul className="space-y-3 text-text-secondary">
@@ -77,7 +77,7 @@ export default function LeagueRules() {
 
           {/* Section 4: Release Window */}
           <section>
-            <h3 className="font-oswald text-xl font-bold text-white uppercase tracking-wide mb-3 pb-2 border-b border-border-subtle">
+            <h3 className="font-display text-xl font-bold text-white uppercase tracking-wide mb-3 pb-2 border-b border-border-subtle">
               4. Release Window
             </h3>
             <ul className="space-y-3 text-text-secondary">
@@ -89,7 +89,7 @@ export default function LeagueRules() {
 
           {/* Section 5: Rookie/FA Draft */}
           <section>
-            <h3 className="font-oswald text-xl font-bold text-white uppercase tracking-wide mb-3 pb-2 border-b border-border-subtle">
+            <h3 className="font-display text-xl font-bold text-white uppercase tracking-wide mb-3 pb-2 border-b border-border-subtle">
               5. Rookie/FA Draft
             </h3>
             <ul className="space-y-3 text-text-secondary">
@@ -115,7 +115,7 @@ export default function LeagueRules() {
 
           {/* Section 6: Scoring System */}
           <section>
-            <h3 className="font-oswald text-xl font-bold text-white uppercase tracking-wide mb-3 pb-2 border-b border-border-subtle">
+            <h3 className="font-display text-xl font-bold text-white uppercase tracking-wide mb-3 pb-2 border-b border-border-subtle">
               6. Scoring System
             </h3>
             <p className="text-text-secondary mb-4">
@@ -125,7 +125,7 @@ export default function LeagueRules() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Stat-Based Points */}
               <div className="bg-dark-primary p-4 rounded-lg border border-border-subtle">
-                <h4 className="font-oswald font-semibold text-white uppercase tracking-wide mb-3">
+                <h4 className="font-display font-semibold text-white uppercase tracking-wide mb-3">
                   Stat-Based Points
                 </h4>
                 <ul className="text-sm space-y-2 text-text-secondary font-mono">
@@ -154,7 +154,7 @@ export default function LeagueRules() {
 
               {/* Win Points */}
               <div className="bg-dark-primary p-4 rounded-lg border border-gold/20">
-                <h4 className="font-oswald font-semibold text-gold uppercase tracking-wide mb-3">
+                <h4 className="font-display font-semibold text-gold uppercase tracking-wide mb-3">
                   Win Points
                 </h4>
                 <ul className="text-sm space-y-2 text-text-secondary font-mono">
@@ -171,7 +171,7 @@ export default function LeagueRules() {
 
               {/* Awards */}
               <div className="bg-dark-primary p-4 rounded-lg border border-gold/20">
-                <h4 className="font-oswald font-semibold text-gold uppercase tracking-wide mb-3">
+                <h4 className="font-display font-semibold text-gold uppercase tracking-wide mb-3">
                   Awards
                 </h4>
                 <ul className="text-sm space-y-2 text-text-secondary font-mono">
@@ -200,7 +200,7 @@ export default function LeagueRules() {
 
               {/* Playoffs */}
               <div className="bg-dark-primary p-4 rounded-lg border border-success/20">
-                <h4 className="font-oswald font-semibold text-success uppercase tracking-wide mb-3">
+                <h4 className="font-display font-semibold text-success uppercase tracking-wide mb-3">
                   Playoffs (Cumulative)
                 </h4>
                 <ul className="text-sm space-y-2 text-text-secondary font-mono">
@@ -235,7 +235,7 @@ export default function LeagueRules() {
 
           {/* Section 7: Final Standings */}
           <section>
-            <h3 className="font-oswald text-xl font-bold text-white uppercase tracking-wide mb-3 pb-2 border-b border-border-subtle">
+            <h3 className="font-display text-xl font-bold text-white uppercase tracking-wide mb-3 pb-2 border-b border-border-subtle">
               7. Final Standings
             </h3>
             <ul className="space-y-3 text-text-secondary">
@@ -247,7 +247,7 @@ export default function LeagueRules() {
 
           {/* Section 8: Rule Changes */}
           <section>
-            <h3 className="font-oswald text-xl font-bold text-white uppercase tracking-wide mb-3 pb-2 border-b border-border-subtle">
+            <h3 className="font-display text-xl font-bold text-white uppercase tracking-wide mb-3 pb-2 border-b border-border-subtle">
               8. Rule Changes
             </h3>
             <ul className="space-y-3 text-text-secondary">

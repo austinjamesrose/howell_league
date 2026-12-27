@@ -60,7 +60,7 @@ export default function ProjectionChart({ history, squads }) {
 
   return (
     <div className="px-3 sm:px-6 py-4 border-t border-border-subtle">
-      <h3 className="font-oswald text-sm font-semibold text-white uppercase tracking-wide">
+      <h3 className="font-display text-sm font-semibold text-white uppercase tracking-wide">
         Projected final points, week by week
       </h3>
       <ul className="flex flex-wrap gap-x-4 gap-y-1 mt-2 mb-1">

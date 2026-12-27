@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -11,8 +11,8 @@ html {
 }
 
 body {
+  @apply font-body;
   margin: 0;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background-color: #0D0D0D;
@@ -47,14 +47,6 @@ a, button {
 
 /* Custom utility classes */
 @layer utilities {
-  .font-oswald {
-    font-family: 'Oswald', sans-serif;
-  }
-
-  .font-mono {
-    font-family: 'IBM Plex Mono', monospace;
-  }
-
   .text-gradient-gold {
     background: linear-gradient(135deg, #F5A623 0%, #FFBF00 100%);
     -webkit-background-clip: text;
@@ -179,7 +171,7 @@ input::placeholder {
 
 /* Button base styles */
 .btn {
-  font-family: 'Oswald', sans-serif;
+  @apply font-display;
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.05em;

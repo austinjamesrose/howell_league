@@ -7,7 +7,7 @@ const formatOdds = (odds) => {
   return `${Math.round(odds * 100)}%`;
 };
 
-const headerCell = 'px-3 lg:px-6 py-3 text-xs font-oswald font-medium text-text-muted uppercase tracking-wider';
+const headerCell = 'px-3 lg:px-6 py-3 text-xs font-display font-medium text-text-muted uppercase tracking-wider';
 
 export default function ProjectedStandings({ projections, standings }) {
   const pointsNow = Object.fromEntries(standings.map((s) => [s.squad_id, s.total_points]));
@@ -18,7 +18,7 @@ export default function ProjectedStandings({ projections, standings }) {
     <div className="bg-dark-surface rounded-lg border border-border-subtle overflow-hidden">
       <div className="bg-dark-elevated px-3 sm:px-6 py-4 border-b border-border-subtle">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-oswald text-lg font-semibold text-white uppercase tracking-wide">
+          <h2 className="font-display text-lg font-semibold text-white uppercase tracking-wide">
             Projected Final Standings
           </h2>
           <span className="text-text-secondary text-xs font-mono shrink-0">
@@ -31,11 +31,11 @@ export default function ProjectedStandings({ projections, standings }) {
       <div className="sm:hidden divide-y divide-border-subtle">
         {squads.map((squad) => (
           <div key={squad.squad_id} className="flex items-center gap-3 px-3 py-3">
-            <span className="font-oswald text-lg font-bold w-8 shrink-0 text-center text-text-secondary">
+            <span className="font-display text-lg font-bold w-8 shrink-0 text-center text-text-secondary">
               #{squad.projected_rank}
             </span>
             <div className="min-w-0 flex-1">
-              <div className="font-oswald font-semibold uppercase tracking-wide truncate text-white">
+              <div className="font-display font-semibold uppercase tracking-wide truncate text-white">
                 {squad.squad_name}
               </div>
               <div className="text-text-secondary text-xs">
@@ -69,10 +69,10 @@ export default function ProjectedStandings({ projections, standings }) {
           <tbody>
             {squads.map((squad) => (
               <tr key={squad.squad_id} className="table-row-hover border-b border-border-subtle last:border-b-0">
-                <td className="px-3 lg:px-6 py-4 font-oswald text-lg font-bold text-text-secondary">
+                <td className="px-3 lg:px-6 py-4 font-display text-lg font-bold text-text-secondary">
                   #{squad.projected_rank}
                 </td>
-                <td className="px-3 lg:px-6 py-4 font-oswald font-semibold uppercase tracking-wide text-white whitespace-nowrap">
+                <td className="px-3 lg:px-6 py-4 font-display font-semibold uppercase tracking-wide text-white whitespace-nowrap">
                   {squad.squad_name}
                 </td>
                 <td className="px-3 lg:px-6 py-4 text-right font-mono text-text-secondary">

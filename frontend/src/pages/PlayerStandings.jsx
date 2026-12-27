@@ -62,7 +62,7 @@ export default function PlayerStandings() {
     <div className="space-y-6">
       {/* Page Header */}
       <div className="text-center">
-        <h1 className="font-oswald text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
+        <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
           Player Standings
         </h1>
         <p className="text-text-secondary font-mono text-xs sm:text-sm">
@@ -89,12 +89,12 @@ export default function PlayerStandings() {
                   ${isFreeAgent ? 'opacity-60' : ''}
                 `}
               >
-                <span className={`font-oswald text-base font-bold w-8 shrink-0 text-center ${rankDisplay.color}`}>
+                <span className={`font-display text-base font-bold w-8 shrink-0 text-center ${rankDisplay.color}`}>
                   {rankDisplay.icon}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className={`
-                    font-oswald font-semibold uppercase tracking-wide truncate
+                    font-display font-semibold uppercase tracking-wide truncate
                     ${isTopThree ? 'text-gold' : 'text-white'}
                   `}>
                     {player.name}
@@ -125,23 +125,23 @@ export default function PlayerStandings() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-border-subtle bg-dark-elevated">
-                <th className="px-3 lg:px-6 py-3 text-left text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                <th className="px-3 lg:px-6 py-3 text-left text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                   Rank
                 </th>
-                <th className="px-3 lg:px-6 py-3 text-left text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                <th className="px-3 lg:px-6 py-3 text-left text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                   Player
                 </th>
-                <th className="px-3 lg:px-6 py-3 text-left text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                <th className="px-3 lg:px-6 py-3 text-left text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                   NFL
                 </th>
-                <th className="px-3 lg:px-6 py-3 text-left text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                <th className="px-3 lg:px-6 py-3 text-left text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                   Fantasy Team
                 </th>
-                <th className="px-3 lg:px-6 py-3 text-right text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                <th className="px-3 lg:px-6 py-3 text-right text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                   Points
                 </th>
                 {projections && (
-                  <th className="px-3 lg:px-6 py-3 text-right text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                  <th className="px-3 lg:px-6 py-3 text-right text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                     Projected
                   </th>
                 )}
@@ -163,7 +163,7 @@ export default function PlayerStandings() {
                     `}
                   >
                     <td className="px-3 lg:px-6 py-4 whitespace-nowrap">
-                      <span className={`font-oswald text-lg font-bold ${rankDisplay.color}`}>
+                      <span className={`font-display text-lg font-bold ${rankDisplay.color}`}>
                         {rankDisplay.icon}
                       </span>
                     </td>
@@ -171,7 +171,7 @@ export default function PlayerStandings() {
                       <Link
                         to={`/qb/${player.id}`}
                         className={`
-                          font-oswald font-semibold uppercase tracking-wide
+                          font-display font-semibold uppercase tracking-wide
                           hover:text-gold transition-colors
                           ${isTopThree ? 'text-gold' : 'text-white'}
                         `}

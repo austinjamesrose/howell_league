@@ -18,7 +18,7 @@ export default function AllTimeMoney() {
     <div className="space-y-8">
       {/* Page Header */}
       <div className="text-center">
-        <h1 className="font-oswald text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
+        <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
           All-Time Money
         </h1>
         <p className="text-text-secondary font-mono text-sm">
@@ -30,7 +30,7 @@ export default function AllTimeMoney() {
       <div className="bg-dark-surface rounded-lg border border-border-subtle overflow-hidden">
         {/* Header */}
         <div className="bg-success/10 border-b border-success/20 px-3 sm:px-6 py-4">
-          <h2 className="font-oswald text-2xl font-bold text-success uppercase tracking-wide">
+          <h2 className="font-display text-2xl font-bold text-success uppercase tracking-wide">
             Lifetime Earnings
           </h2>
           <p className="text-text-muted text-sm">Sorted by all-time winnings</p>
@@ -48,12 +48,12 @@ export default function AllTimeMoney() {
                 className={`px-3 py-3 ${isFirst ? 'bg-success/5' : ''} ${isLast ? 'bg-danger/5' : ''}`}
               >
                 <div className="flex items-center gap-3">
-                  <span className={`font-oswald text-base font-bold shrink-0 ${isFirst ? 'text-gold' : isLast ? 'text-danger' : 'text-text-secondary'}`}>
+                  <span className={`font-display text-base font-bold shrink-0 ${isFirst ? 'text-gold' : isLast ? 'text-danger' : 'text-text-secondary'}`}>
                     {isFirst && '🏆 '}
                     {isLast && '💸 '}
                     #{idx + 1}
                   </span>
-                  <span className={`font-oswald font-semibold uppercase tracking-wide truncate flex-1 min-w-0 ${isFirst ? 'text-gold' : 'text-white'}`}>
+                  <span className={`font-display font-semibold uppercase tracking-wide truncate flex-1 min-w-0 ${isFirst ? 'text-gold' : 'text-white'}`}>
                     {row.team}
                   </span>
                   <span className={`font-mono text-lg font-bold shrink-0 ${getMoneyColor(row.allTime)}`}>
@@ -77,21 +77,21 @@ export default function AllTimeMoney() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-border-subtle bg-dark-elevated">
-                <th className="px-2 md:px-3 lg:px-6 py-3 text-left text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                <th className="px-2 md:px-3 lg:px-6 py-3 text-left text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                   Rank
                 </th>
-                <th className="px-2 md:px-3 lg:px-6 py-3 text-left text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                <th className="px-2 md:px-3 lg:px-6 py-3 text-left text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                   Team
                 </th>
                 {years.map((year) => (
                   <th
                     key={year}
-                    className="px-2 md:px-3 lg:px-6 py-3 text-right text-xs font-oswald font-medium text-text-muted uppercase tracking-wider"
+                    className="px-2 md:px-3 lg:px-6 py-3 text-right text-xs font-display font-medium text-text-muted uppercase tracking-wider"
                   >
                     {year}
                   </th>
                 ))}
-                <th className="px-2 md:px-3 lg:px-6 py-3 text-right text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                <th className="px-2 md:px-3 lg:px-6 py-3 text-right text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                   All Time
                 </th>
               </tr>
@@ -111,14 +111,14 @@ export default function AllTimeMoney() {
                     `}
                   >
                     <td className="px-2 md:px-3 lg:px-6 py-4 whitespace-nowrap">
-                      <span className={`font-oswald text-lg font-bold ${isFirst ? 'text-gold' : isLast ? 'text-danger' : 'text-text-secondary'}`}>
+                      <span className={`font-display text-lg font-bold ${isFirst ? 'text-gold' : isLast ? 'text-danger' : 'text-text-secondary'}`}>
                         {isFirst && '🏆 '}
                         {isLast && '💸 '}
                         #{idx + 1}
                       </span>
                     </td>
                     <td className="px-2 md:px-3 lg:px-6 py-4 whitespace-nowrap">
-                      <span className={`font-oswald font-semibold uppercase tracking-wide ${isFirst ? 'text-gold' : 'text-white'}`}>
+                      <span className={`font-display font-semibold uppercase tracking-wide ${isFirst ? 'text-gold' : 'text-white'}`}>
                         {row.team}
                       </span>
                     </td>
@@ -173,7 +173,7 @@ export default function AllTimeMoney() {
         to="/history"
         className="card-hover block bg-dark-surface rounded-lg border border-border-subtle px-3 sm:px-6 py-4 hover:border-gold/40"
       >
-        <div className="font-oswald text-xl font-bold text-white uppercase tracking-wide">
+        <div className="font-display text-xl font-bold text-white uppercase tracking-wide">
           League History <span className="text-gold">→</span>
         </div>
         <p className="text-text-muted text-sm">

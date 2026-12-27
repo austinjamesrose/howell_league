@@ -31,7 +31,7 @@ export function Grade({ grade, size = 'md' }) {
   const sizes = { md: 'w-10 h-8 text-sm', lg: 'w-14 h-12 text-2xl' };
   return (
     <span
-      className={`inline-flex items-center justify-center shrink-0 rounded border font-oswald font-bold ${sizes[size]} ${gradeStyle[grade]}`}
+      className={`inline-flex items-center justify-center shrink-0 rounded border font-display font-bold ${sizes[size]} ${gradeStyle[grade]}`}
       title={grade === 'INC' ? 'Incomplete: no finished season yet' : `Grade ${grade}`}
     >
       {grade}
@@ -43,7 +43,7 @@ function Stat({ value, label, tone = 'text-white' }) {
   return (
     <div className="text-right shrink-0">
       <div className={`font-mono text-sm font-semibold ${tone}`}>{value}</div>
-      <div className="text-text-muted text-[10px] font-oswald uppercase tracking-widest">{label}</div>
+      <div className="text-text-muted text-[10px] font-display uppercase tracking-widest">{label}</div>
     </div>
   );
 }
@@ -56,7 +56,7 @@ function Toggle({ options, value, onChange }) {
           key={label}
           onClick={() => onChange(optionValue)}
           aria-pressed={value === optionValue}
-          className={`font-oswald text-sm uppercase tracking-wide px-3 py-1.5 rounded-md border transition-colors ${
+          className={`font-display text-sm uppercase tracking-wide px-3 py-1.5 rounded-md border transition-colors ${
             value === optionValue
               ? 'bg-gold/10 border-gold/40 text-gold'
               : 'border-border-subtle text-text-secondary hover:text-white'
@@ -72,7 +72,7 @@ function Toggle({ options, value, onChange }) {
 export function SectionHeader({ title, subtitle, icon }) {
   return (
     <div className="bg-dark-elevated border-b border-border-subtle px-4 sm:px-6 py-4">
-      <h2 className="font-oswald text-2xl font-bold text-white uppercase tracking-wide">
+      <h2 className="font-display text-2xl font-bold text-white uppercase tracking-wide">
         {icon && <span className="mr-2">{icon}</span>}
         {title}
       </h2>
@@ -145,13 +145,13 @@ export function PickLeaderboard({ drafts }) {
                 }`}
               >
                 <span
-                  className={`font-oswald text-lg font-bold w-6 shrink-0 ${idx === 0 ? 'text-gold' : 'text-text-secondary'}`}
+                  className={`font-display text-lg font-bold w-6 shrink-0 ${idx === 0 ? 'text-gold' : 'text-text-secondary'}`}
                 >
                   {idx + 1}
                 </span>
                 <Grade grade={p.grade} />
                 <div className="flex-1 min-w-0">
-                  <div className="font-oswald font-semibold text-white uppercase tracking-wide">{p.qb_name}</div>
+                  <div className="font-display font-semibold text-white uppercase tracking-wide">{p.qb_name}</div>
                   <div className="text-xs font-mono">
                     <span className={teamColor[p.team] ?? 'text-text-secondary'}>{p.team}</span>
                     <span className="text-text-muted">
@@ -173,13 +173,13 @@ export function PickLeaderboard({ drafts }) {
 function HighlightPick({ label, icon, pick, tone }) {
   return (
     <div className={`flex-1 min-w-[14rem] rounded-lg border px-4 py-3 ${tone}`}>
-      <div className="text-[11px] font-oswald uppercase tracking-widest text-text-muted">
+      <div className="text-[11px] font-display uppercase tracking-widest text-text-muted">
         {icon} {label}
       </div>
       <div className="flex items-center gap-3 mt-2">
         <Grade grade={pick.grade} />
         <div className="min-w-0">
-          <div className="font-oswald font-semibold text-white uppercase tracking-wide truncate">{pick.qb_name}</div>
+          <div className="font-display font-semibold text-white uppercase tracking-wide truncate">{pick.qb_name}</div>
           <div className="text-xs font-mono">
             <span className={teamColor[pick.team] ?? 'text-text-secondary'}>{pick.team}</span>
             <span className="text-text-muted"> · pick {pick.pick}</span>
@@ -228,9 +228,9 @@ export function DraftBoard({ draft }) {
             <Grade grade={p.grade} />
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="font-oswald font-semibold text-white uppercase tracking-wide">{p.qb_name}</span>
+                <span className="font-display font-semibold text-white uppercase tracking-wide">{p.qb_name}</span>
                 {namesakes.has(p.qb_name) && (
-                  <span className="text-[10px] font-oswald uppercase tracking-widest rounded px-1.5 py-0.5 text-danger bg-danger/10">
+                  <span className="text-[10px] font-display uppercase tracking-widest rounded px-1.5 py-0.5 text-danger bg-danger/10">
                     League namesake
                   </span>
                 )}

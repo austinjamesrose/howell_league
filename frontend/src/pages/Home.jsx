@@ -129,10 +129,10 @@ export default function Home() {
             {/* Duplicate items for seamless loop */}
             {[...tickerItems, ...tickerItems].map((item, idx) => (
               <div key={idx} className="ticker-item">
-                <span className="font-oswald text-xs font-bold text-gold uppercase tracking-wider">
+                <span className="font-display text-xs font-bold text-gold uppercase tracking-wider">
                   {item.label}
                 </span>
-                <span className={`font-oswald font-semibold ${
+                <span className={`font-display font-semibold ${
                   item.type === 'gold' ? 'text-gold' :
                   item.type === 'danger' ? 'text-danger' : 'text-white'
                 }`}>
@@ -152,7 +152,7 @@ export default function Home() {
 
       {/* Page Header */}
       <div className="text-center">
-        <h1 className="font-oswald text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
+        <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
           League Standings
         </h1>
         <p className="text-text-secondary font-mono text-xs sm:text-sm">
@@ -165,7 +165,7 @@ export default function Home() {
         {/* Table Header */}
         <div className="bg-dark-elevated px-3 sm:px-6 py-4 border-b border-border-subtle">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-oswald text-lg font-semibold text-white uppercase tracking-wide">
+            <h2 className="font-display text-lg font-semibold text-white uppercase tracking-wide">
               Current Standings
             </h2>
             <span className="hidden sm:inline text-text-muted text-xs font-mono">
@@ -185,11 +185,11 @@ export default function Home() {
                 key={squad.squad_id}
                 className={`flex items-center gap-3 px-3 py-3 ${getRowStyles(squad.rank, standings.length)}`}
               >
-                <span className={`font-oswald text-lg font-bold w-8 shrink-0 text-center ${rankDisplay.color}`}>
+                <span className={`font-display text-lg font-bold w-8 shrink-0 text-center ${rankDisplay.color}`}>
                   {rankDisplay.icon}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className={`font-oswald font-semibold uppercase tracking-wide truncate ${accent}`}>
+                  <div className={`font-display font-semibold uppercase tracking-wide truncate ${accent}`}>
                     {squad.squad_name}
                   </div>
                   <div className="text-text-secondary text-xs truncate">{squad.owner}</div>
@@ -212,19 +212,19 @@ export default function Home() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-border-subtle">
-                <th className="px-3 lg:px-6 py-3 text-left text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                <th className="px-3 lg:px-6 py-3 text-left text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                   Rank
                 </th>
-                <th className="px-3 lg:px-6 py-3 text-left text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                <th className="px-3 lg:px-6 py-3 text-left text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                   Team
                 </th>
-                <th className="px-3 lg:px-6 py-3 text-left text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                <th className="px-3 lg:px-6 py-3 text-left text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                   Owner
                 </th>
-                <th className="px-3 lg:px-6 py-3 text-right text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                <th className="px-3 lg:px-6 py-3 text-right text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                   Payout
                 </th>
-                <th className="px-3 lg:px-6 py-3 text-right text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                <th className="px-3 lg:px-6 py-3 text-right text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                   Points
                 </th>
               </tr>
@@ -240,12 +240,12 @@ export default function Home() {
                     className={`table-row-hover border-b border-border-subtle last:border-b-0 ${rowStyles}`}
                   >
                     <td className="px-3 lg:px-6 py-4 whitespace-nowrap">
-                      <span className={`font-oswald text-lg font-bold ${rankDisplay.color}`}>
+                      <span className={`font-display text-lg font-bold ${rankDisplay.color}`}>
                         {rankDisplay.icon}
                       </span>
                     </td>
                     <td className="px-3 lg:px-6 py-4 whitespace-nowrap">
-                      <span className={`font-oswald font-semibold uppercase tracking-wide ${getAccentColor(squad.rank, standings.length)}`}>
+                      <span className={`font-display font-semibold uppercase tracking-wide ${getAccentColor(squad.rank, standings.length)}`}>
                         {squad.squad_name}
                       </span>
                     </td>
@@ -278,7 +278,7 @@ export default function Home() {
       {standings.length > 0 && (
         <div className="bg-dark-surface rounded-lg border border-border-subtle overflow-hidden">
           <div className="bg-dark-elevated px-3 sm:px-6 py-4 border-b border-border-subtle">
-            <h3 className="font-oswald text-lg font-semibold text-white uppercase tracking-wide">
+            <h3 className="font-display text-lg font-semibold text-white uppercase tracking-wide">
               Top 5 QBs Per Team
             </h3>
           </div>
@@ -289,7 +289,7 @@ export default function Home() {
                   key={squad.squad_id}
                   className="bg-dark-primary p-4 rounded-lg border border-border-subtle card-hover"
                 >
-                  <div className="font-oswald font-semibold text-white uppercase tracking-wide mb-3 flex items-center gap-2">
+                  <div className="font-display font-semibold text-white uppercase tracking-wide mb-3 flex items-center gap-2">
                     {squad.rank === 1 && <span className="text-gold">👑</span>}
                     {squad.rank === standings.length && <span className="text-danger">💀</span>}
                     {squad.squad_name}
@@ -324,16 +324,16 @@ export default function Home() {
           {/* Content */}
           <div className="relative p-5 sm:p-8 text-center">
             <div className="mb-4">
-              <span className="inline-block px-4 py-1 bg-danger/30 rounded-full text-danger text-xs font-oswald uppercase tracking-widest">
+              <span className="inline-block px-4 py-1 bg-danger/30 rounded-full text-danger text-xs font-display uppercase tracking-widest">
                 Hall of Shame
               </span>
             </div>
 
-            <h2 className="font-oswald text-xl sm:text-2xl md:text-3xl font-bold text-danger uppercase tracking-wide mb-2">
+            <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-bold text-danger uppercase tracking-wide mb-2">
               Worst QB of {season}
             </h2>
 
-            <p className="font-oswald text-3xl sm:text-4xl md:text-5xl font-bold text-white uppercase tracking-wide mb-2">
+            <p className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white uppercase tracking-wide mb-2">
               {worstQB.name}
             </p>
 
