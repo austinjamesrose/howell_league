@@ -86,7 +86,6 @@ export default function PlayerStandings() {
                 className={`
                   flex items-center gap-3 px-3 py-3
                   ${isTopThree ? 'bg-gold/5' : ''}
-                  ${isFreeAgent ? 'opacity-60' : ''}
                 `}
               >
                 <span className={`font-display text-base font-bold w-8 shrink-0 text-center ${rankDisplay.color}`}>
@@ -95,7 +94,7 @@ export default function PlayerStandings() {
                 <div className="min-w-0 flex-1">
                   <div className={`
                     font-display font-semibold uppercase tracking-wide truncate
-                    ${isTopThree ? 'text-gold' : 'text-white'}
+                    ${isTopThree ? 'text-gold' : isFreeAgent ? 'text-text-muted' : 'text-white'}
                   `}>
                     {player.name}
                   </div>
@@ -106,7 +105,7 @@ export default function PlayerStandings() {
                 <div className="text-right shrink-0">
                   <div className={`
                     font-mono text-lg font-bold leading-tight
-                    ${isTopThree ? 'text-gold' : 'text-white'}
+                    ${isTopThree ? 'text-gold' : isFreeAgent ? 'text-text-muted' : 'text-white'}
                   `}>
                     {player.total_points.toFixed(2)}
                   </div>
@@ -159,7 +158,6 @@ export default function PlayerStandings() {
                     className={`
                       table-row-hover border-b border-border-subtle last:border-b-0
                       ${isTopThree ? 'bg-gold/5' : ''}
-                      ${isFreeAgent ? 'opacity-60' : ''}
                     `}
                   >
                     <td className="px-3 lg:px-6 py-4 whitespace-nowrap">
@@ -173,7 +171,7 @@ export default function PlayerStandings() {
                         className={`
                           font-display font-semibold uppercase tracking-wide
                           hover:text-gold transition-colors
-                          ${isTopThree ? 'text-gold' : 'text-white'}
+                          ${isTopThree ? 'text-gold' : isFreeAgent ? 'text-text-muted' : 'text-white'}
                         `}
                       >
                         {player.name}
@@ -192,7 +190,7 @@ export default function PlayerStandings() {
                     <td className="px-3 lg:px-6 py-4 whitespace-nowrap text-right">
                       <span className={`
                         font-mono text-xl font-bold
-                        ${isTopThree ? 'text-gold' : 'text-white'}
+                        ${isTopThree ? 'text-gold' : isFreeAgent ? 'text-text-muted' : 'text-white'}
                       `}>
                         {player.total_points.toFixed(2)}
                       </span>

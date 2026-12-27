@@ -295,7 +295,7 @@ export default function Admin() {
             <button
               type="submit"
               disabled={isAuthenticating}
-              className={`btn w-full ${isAuthenticating ? 'bg-text-muted cursor-not-allowed' : 'btn-gold'}`}
+              className={`btn w-full ${isAuthenticating ? 'bg-text-muted cursor-not-allowed text-dark-primary' : 'btn-gold'}`}
             >
               {isAuthenticating ? 'Authenticating...' : 'Login'}
             </button>
@@ -391,7 +391,7 @@ export default function Admin() {
                 <button
                   type="submit"
                   disabled={syncing}
-                  className={`btn w-full ${syncing ? 'bg-text-muted cursor-not-allowed' : 'btn-gold'}`}
+                  className={`btn w-full ${syncing ? 'bg-text-muted cursor-not-allowed text-dark-primary' : 'btn-gold'}`}
                 >
                   {syncing ? 'Syncing...' : 'Sync Stats from NFL'}
                 </button>

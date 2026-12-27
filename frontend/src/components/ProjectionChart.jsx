@@ -90,19 +90,19 @@ export default function ProjectionChart({ history, squads }) {
           >
             {ticks.map((t) => (
               <g key={t}>
-                <line x1={MARGIN.left} x2={width - MARGIN.right} y1={y(t)} y2={y(t)} stroke="#2A2A2A" />
-                <text x={MARGIN.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize="11" fill="#A0A0A0">
+                <line x1={MARGIN.left} x2={width - MARGIN.right} y1={y(t)} y2={y(t)} className="stroke-border-subtle" />
+                <text x={MARGIN.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize="11" className="fill-text-secondary">
                   {t.toLocaleString()}
                 </text>
               </g>
             ))}
             {history.map((h, i) => (history.length - 1 - i) % labelEvery === 0 && (
-              <text key={h.week} x={x(h.week)} y={HEIGHT - 8} textAnchor="middle" fontSize="11" fill="#A0A0A0">
+              <text key={h.week} x={x(h.week)} y={HEIGHT - 8} textAnchor="middle" fontSize="11" className="fill-text-secondary">
                 {h.week}
               </text>
             ))}
             {active !== null && (
-              <line x1={activeX} x2={activeX} y1={MARGIN.top} y2={HEIGHT - MARGIN.bottom} stroke="#A0A0A0" />
+              <line x1={activeX} x2={activeX} y1={MARGIN.top} y2={HEIGHT - MARGIN.bottom} className="stroke-text-secondary" />
             )}
             {series.map((s) => (
               <g key={s.id}>
@@ -112,7 +112,7 @@ export default function ProjectionChart({ history, squads }) {
                 />
                 <circle
                   cx={x(history[active ?? history.length - 1].week)} cy={y(s.values[active ?? history.length - 1])}
-                  r="4" fill={s.color} stroke="#1A1A1A" strokeWidth="2"
+                  r="4" fill={s.color} className="stroke-dark-surface" strokeWidth="2"
                 />
               </g>
             ))}

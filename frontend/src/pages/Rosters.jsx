@@ -120,7 +120,7 @@ export default function Rosters() {
                     block p-3 sm:p-4 rounded-lg border transition-all duration-200 card-hover
                     ${qb.is_top_5
                       ? 'border-gold/30 bg-gold/5 hover:border-gold/50'
-                      : 'border-border-subtle bg-dark-primary/50 opacity-60 hover:opacity-80'
+                      : 'border-border-subtle bg-dark-primary/50 hover:border-border'
                     }
                   `}
                 >

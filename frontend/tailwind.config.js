@@ -39,8 +39,8 @@ export default {
         // Text
         text: {
           primary: '#FFFFFF',
-          secondary: '#A0A0A0',
-          muted: '#666666',
+          secondary: '#CFCAC1',
+          muted: '#ABA69C',
         },
       },
       fontFamily: {
