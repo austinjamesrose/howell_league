@@ -15,8 +15,8 @@ body {
   margin: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #0D0D0D;
-  color: #FFFFFF;
+  background-color: theme('colors.dark.primary');
+  color: theme('colors.text.primary');
   /* Belt and braces against a stray wide child causing sideways scroll */
   overflow-x: hidden;
 }
@@ -33,11 +33,11 @@ a, button {
 }
 
 ::-webkit-scrollbar-track {
-  background: #1A1A1A;
+  background: theme('colors.dark.surface');
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #3A3A3A;
+  background: theme('colors.border.DEFAULT');
   border-radius: 4px;
 }
 
@@ -47,31 +47,17 @@ a, button {
 
 /* Custom utility classes */
 @layer utilities {
-  .text-gradient-gold {
-    background: linear-gradient(135deg, #F5A623 0%, #FFBF00 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  .text-gradient-danger {
-    background: linear-gradient(135deg, #FF4757 0%, #FF6B81 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
   .bg-noise {
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
   }
 
   .border-glow-gold {
-    border-left: 3px solid #F5A623;
+    border-left: 3px solid theme('colors.gold.DEFAULT');
     box-shadow: inset 3px 0 10px rgba(245, 166, 35, 0.2);
   }
 
   .border-glow-danger {
-    border-left: 3px solid #FF4757;
+    border-left: 3px solid theme('colors.danger.DEFAULT');
     box-shadow: inset 3px 0 10px rgba(255, 71, 87, 0.2);
   }
 
@@ -113,7 +99,7 @@ a, button {
 }
 
 .table-row-hover:hover {
-  background-color: #242424;
+  background-color: theme('colors.dark.elevated');
   transform: translateX(2px);
 }
 
@@ -139,7 +125,7 @@ a, button {
   left: 0;
   width: 100%;
   height: 2px;
-  background-color: #F5A623;
+  background-color: theme('colors.gold.DEFAULT');
   transform: scaleX(0);
   transition: transform 0.2s ease;
 }
@@ -151,9 +137,9 @@ a, button {
 
 /* Form inputs for dark theme */
 input, select, textarea {
-  background-color: #1A1A1A;
-  border: 1px solid #3A3A3A;
-  color: #FFFFFF;
+  background-color: theme('colors.dark.surface');
+  border: 1px solid theme('colors.border.DEFAULT');
+  color: theme('colors.text.primary');
   border-radius: 6px;
   padding: 0.5rem 0.75rem;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -161,12 +147,12 @@ input, select, textarea {
 
 input:focus, select:focus, textarea:focus {
   outline: none;
-  border-color: #F5A623;
-  box-shadow: 0 0 0 2px rgba(245, 166, 35, 0.2);
+  border-color: theme('colors.gold.DEFAULT');
+  box-shadow: 0 0 0 2px theme('colors.gold.DEFAULT / 20%');
 }
 
 input::placeholder {
-  color: #666666;
+  color: theme('colors.text.muted');
 }
 
 /* Button base styles */
@@ -181,30 +167,30 @@ input::placeholder {
 }
 
 .btn-gold {
-  background: linear-gradient(135deg, #F5A623 0%, #B8860B 100%);
-  color: #0D0D0D;
+  background: linear-gradient(135deg, theme('colors.gold.DEFAULT') 0%, theme('colors.gold.dim') 100%);
+  color: theme('colors.dark.primary');
 }
 
 .btn-gold:hover {
-  background: linear-gradient(135deg, #FFBF00 0%, #F5A623 100%);
+  background: linear-gradient(135deg, theme('colors.gold.bright') 0%, theme('colors.gold.DEFAULT') 100%);
   box-shadow: 0 0 20px rgba(245, 166, 35, 0.4);
 }
 
 .btn-danger {
-  background: linear-gradient(135deg, #FF4757 0%, #C0392B 100%);
-  color: #FFFFFF;
+  background: linear-gradient(135deg, theme('colors.danger.DEFAULT') 0%, theme('colors.danger.dim') 100%);
+  color: theme('colors.text.primary');
 }
 
 .btn-danger:hover {
-  background: linear-gradient(135deg, #FF6B81 0%, #FF4757 100%);
+  background: linear-gradient(135deg, #FF6B81 0%, theme('colors.danger.DEFAULT') 100%);
   box-shadow: 0 0 20px rgba(255, 71, 87, 0.4);
 }
 
 /* ESPN-style Ticker */
 .ticker-wrap {
   overflow: hidden;
-  background: linear-gradient(90deg, #1A1A1A 0%, #242424 50%, #1A1A1A 100%);
-  border-bottom: 2px solid #F5A623;
+  background: linear-gradient(90deg, theme('colors.dark.surface') 0%, theme('colors.dark.elevated') 50%, theme('colors.dark.surface') 100%);
+  border-bottom: 2px solid theme('colors.gold.DEFAULT');
 }
 
 .ticker {
@@ -226,7 +212,7 @@ input::placeholder {
 }
 
 .ticker-divider {
-  color: #F5A623;
+  color: theme('colors.gold.DEFAULT');
   opacity: 0.5;
 }
 

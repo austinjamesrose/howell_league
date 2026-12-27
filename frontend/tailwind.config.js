@@ -15,18 +15,18 @@ export default {
         },
         // Brand
         gold: {
-          DEFAULT: '#F5A623',
-          dim: '#B8860B',
-          bright: '#FFBF00',
+          DEFAULT: '#D6A54A',
+          dim: '#A67F35',
+          bright: '#E6BE73',
         },
         // Semantic
         danger: {
-          DEFAULT: '#FF4757',
-          dim: '#C0392B',
+          DEFAULT: '#E0726A',
+          dim: '#A84A44',
         },
         success: {
-          DEFAULT: '#2ECC71',
-          dim: '#27AE60',
+          DEFAULT: '#7DB891',
+          dim: '#4F8A66',
         },
         // Medals
         silver: '#C0C0C0',
