@@ -174,56 +174,12 @@ input::placeholder {
   background: theme('colors.danger.DEFAULT');
 }
 
-/* ESPN-style Ticker */
-.ticker-wrap {
-  overflow: hidden;
-  background: linear-gradient(90deg, theme('colors.dark.surface') 0%, theme('colors.dark.elevated') 50%, theme('colors.dark.surface') 100%);
-  border-bottom: 2px solid theme('colors.gold.DEFAULT');
-}
-
-.ticker {
-  display: flex;
-  animation: ticker-scroll 30s linear infinite;
-}
-
-.ticker:hover {
-  animation-play-state: paused;
-}
-
-.ticker-item {
-  flex-shrink: 0;
-  padding: 0 2rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  white-space: nowrap;
-}
-
-.ticker-divider {
-  color: theme('colors.gold.DEFAULT');
-  opacity: 0.5;
-}
-
-@keyframes ticker-scroll {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-/* Touch devices: hover styles latch after a tap and look broken, and there is
-   no pointer to pause the ticker with. */
+/* Touch devices: hover styles latch after a tap and look broken. */
 @media (hover: none) {
   .card-hover:hover,
   .table-row-hover:hover {
     transform: none;
     box-shadow: none;
-  }
-
-  .ticker:hover {
-    animation-play-state: running;
   }
 }
 
@@ -236,10 +192,6 @@ input::placeholder {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ticker {
-    animation: none;
-  }
-
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
