@@ -124,7 +124,7 @@ export default function Home() {
           League Standings
         </h1>
         <p className="text-text-secondary font-mono text-xs sm:text-sm">
-          {season} Season • AR15 League • Top 5 QBs Count
+          Each team&apos;s five best quarterbacks count toward its {season} total.
         </p>
       </div>
 
@@ -306,7 +306,7 @@ export default function Home() {
             </p>
 
             <p className="text-text-secondary text-sm sm:text-base mb-4">
-              {worstQB.nfl_team} • {worstQB.squad_name}
+              {worstQB.nfl_team} quarterback, rostered by {worstQB.squad_name}
             </p>
 
             <p className="font-mono text-4xl sm:text-5xl md:text-6xl font-bold text-danger mb-4">

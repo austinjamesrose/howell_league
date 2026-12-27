@@ -103,9 +103,7 @@ export default function QBDetails() {
                 {qb.name}
               </h1>
               <p className="text-text-secondary text-sm sm:text-base mt-1">
-                <span className="font-mono">{qb.nfl_team}</span>
-                <span className="mx-2">•</span>
-                <span>{qb.squad_name}</span>
+                {qb.nfl_team} quarterback, {qb.squad_name === 'Free Agent' ? 'free agent' : `rostered by ${qb.squad_name}`}
               </p>
             </div>
             <div className="text-left md:text-right shrink-0">

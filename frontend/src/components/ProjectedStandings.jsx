@@ -39,7 +39,7 @@ export default function ProjectedStandings({ projections, standings }) {
                 {squad.squad_name}
               </div>
               <div className="text-text-secondary text-xs">
-                1st {formatOdds(squad.first_place_odds)} • Last {formatOdds(squad.last_place_odds)}
+                {formatOdds(squad.first_place_odds)} to win, {formatOdds(squad.last_place_odds)} to finish last
               </div>
             </div>
             <div className="text-right shrink-0">

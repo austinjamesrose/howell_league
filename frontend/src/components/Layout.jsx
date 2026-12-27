@@ -150,7 +150,7 @@ export default function Layout() {
       <footer className="border-t border-border-subtle py-6 mt-auto">
         <div className="container mx-auto px-3 sm:px-4 text-center">
           <p className="text-text-muted text-sm font-mono">
-            AR15 League • Est. 2021
+            AR15 League, established 2021
           </p>
         </div>
       </footer>

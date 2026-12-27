@@ -147,7 +147,7 @@ export default function AllTimeMoney() {
         {/* Footer */}
         <div className="bg-dark-elevated px-3 sm:px-6 py-3 border-t border-border-subtle">
           <p className="text-text-muted text-sm font-mono">
-            Net winnings across all seasons • Updated after Super Bowl
+            Net winnings across all seasons, updated after the Super Bowl
           </p>
         </div>
       </div>

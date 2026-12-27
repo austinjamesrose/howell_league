@@ -154,10 +154,7 @@ export function PickLeaderboard({ drafts }) {
                   <div className="font-display font-semibold text-white uppercase tracking-wide">{p.qb_name}</div>
                   <div className="text-xs font-mono">
                     <span className={teamColor[p.team] ?? 'text-text-secondary'}>{p.team}</span>
-                    <span className="text-text-muted">
-                      {' '}
-                      · {p.season} pick {p.pick}
-                    </span>
+                    <span className="text-text-muted">, pick {p.pick} in {p.season}</span>
                   </div>
                 </div>
                 <Stat value={stat.value} label={stat.label} />
@@ -182,7 +179,7 @@ function HighlightPick({ label, icon, pick, tone }) {
           <div className="font-display font-semibold text-white uppercase tracking-wide truncate">{pick.qb_name}</div>
           <div className="text-xs font-mono">
             <span className={teamColor[pick.team] ?? 'text-text-secondary'}>{pick.team}</span>
-            <span className="text-text-muted"> · pick {pick.pick}</span>
+            <span className="text-text-muted">, pick {pick.pick}</span>
           </div>
         </div>
       </div>
@@ -237,7 +234,7 @@ export function DraftBoard({ draft }) {
               </div>
               <div className="text-xs font-mono mt-0.5">
                 <span className={teamColor[p.team] ?? 'text-text-secondary'}>{p.team}</span>
-                <span className="text-text-muted"> · {p.round}</span>
+                <span className="text-text-muted">, {p.round}</span>
               </div>
               {p.note && <div className="text-text-muted text-xs mt-1">{p.note}</div>}
             </div>

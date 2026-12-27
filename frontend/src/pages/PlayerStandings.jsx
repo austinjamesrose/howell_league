@@ -99,7 +99,7 @@ export default function PlayerStandings() {
                     {player.name}
                   </div>
                   <div className="text-xs text-text-muted font-mono truncate">
-                    {player.nfl_team} • {isFreeAgent ? 'Free Agent' : player.squad_name}
+                    {player.nfl_team}, {isFreeAgent ? 'Free Agent' : player.squad_name}
                   </div>
                 </div>
                 <div className="text-right shrink-0">
@@ -210,7 +210,7 @@ export default function PlayerStandings() {
         {/* Footer */}
         <div className="bg-dark-elevated px-3 sm:px-6 py-3 border-t border-border-subtle">
           <p className="text-text-muted text-xs sm:text-sm font-mono">
-            {players.length} quarterbacks • {players.filter(p => p.squad_name === 'Free Agent').length} free agents
+            {players.length} quarterbacks, including {players.filter(p => p.squad_name === 'Free Agent').length} free agents
           </p>
         </div>
       </div>
