@@ -347,7 +347,7 @@ export default function Admin() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`
-                flex-1 px-6 py-4 font-display font-medium uppercase tracking-wide text-sm transition-colors
+                flex-1 px-3 sm:px-6 py-4 font-display font-medium uppercase tracking-wide text-sm transition-colors
                 ${activeTab === tab.id
                   ? 'bg-gold text-dark-primary'
                   : 'bg-dark-elevated text-text-secondary hover:text-white hover:bg-dark-primary'
