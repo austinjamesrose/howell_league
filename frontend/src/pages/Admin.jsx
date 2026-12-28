@@ -271,7 +271,7 @@ export default function Admin() {
           </div>
 
           {authError && (
-            <div className="mb-4 p-4 bg-danger/20 text-danger rounded-lg border border-danger/30">
+            <div className="mb-4 p-4 bg-danger/10 text-danger rounded-lg border border-danger/30">
               {authError}
             </div>
           )}
@@ -401,7 +401,7 @@ export default function Admin() {
                   onClick={handleSyncWins}
                   disabled={syncing}
                   className={`w-full py-3 rounded-lg font-display font-medium uppercase tracking-wide transition-all ${
-                    syncing ? 'bg-text-muted cursor-not-allowed text-dark-primary' : 'bg-success hover:bg-success-dim text-white'
+                    syncing ? 'bg-text-muted cursor-not-allowed text-dark-primary' : 'bg-success hover:bg-success-dim text-dark-primary'
                   }`}
                 >
                   {syncing ? 'Syncing...' : 'Sync QB Wins'}
@@ -594,7 +594,7 @@ export default function Admin() {
                 </select>
               </div>
 
-              <button type="submit" className="btn w-full bg-success hover:bg-success-dim text-white font-display font-medium uppercase tracking-wide py-3 rounded-lg">
+              <button type="submit" className="btn w-full bg-success hover:bg-success-dim text-dark-primary font-display font-medium uppercase tracking-wide py-3 rounded-lg">
                 Add Bonus
               </button>
             </form>
