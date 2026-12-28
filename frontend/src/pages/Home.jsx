@@ -294,7 +294,7 @@ export default function Home() {
               {worstQB.name}
             </p>
             <p className="text-text-secondary text-sm sm:text-base mt-2">
-              {worstQB.nfl_team} quarterback, rostered by {worstQB.squad_name}
+              {worstQB.nfl_team} quarterback, {worstQB.squad_name === 'Free Agent' ? 'free agent' : `rostered by ${worstQB.squad_name}`}
             </p>
             <p className="text-text-secondary text-sm italic mt-1">
               "The league shall bear this name come February..."
