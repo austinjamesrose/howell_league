@@ -264,14 +264,14 @@ export default function Admin() {
       <div className="max-w-md mx-auto mt-20">
         <div className="bg-dark-surface rounded-lg border border-border-subtle p-8">
           <div className="text-center mb-6">
-            <h1 className="font-oswald text-3xl font-bold text-white uppercase tracking-wide mb-2">
+            <h1 className="font-display text-3xl font-bold text-white uppercase tracking-wide mb-2">
               Admin Login
             </h1>
             <p className="text-text-secondary">Enter password to access admin panel</p>
           </div>
 
           {authError && (
-            <div className="mb-4 p-4 bg-danger/20 text-danger rounded-lg border border-danger/30">
+            <div className="mb-4 p-4 bg-danger/10 text-danger rounded-lg border border-danger/30">
               {authError}
             </div>
           )}
@@ -295,7 +295,7 @@ export default function Admin() {
             <button
               type="submit"
               disabled={isAuthenticating}
-              className={`btn w-full ${isAuthenticating ? 'bg-text-muted cursor-not-allowed' : 'btn-gold'}`}
+              className={`btn w-full ${isAuthenticating ? 'bg-text-muted cursor-not-allowed text-dark-primary' : 'btn-gold'}`}
             >
               {isAuthenticating ? 'Authenticating...' : 'Login'}
             </button>
@@ -308,11 +308,11 @@ export default function Admin() {
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       {/* Page Header */}
-      <div className="text-center">
-        <h1 className="font-oswald text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
+      <div>
+        <h1 className="font-display text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
           Admin Panel
         </h1>
-        <p className="text-text-secondary font-mono text-sm">
+        <p className="text-text-secondary text-sm">
           Manage stats, bonuses, and playoff data
         </p>
         <button
@@ -347,7 +347,7 @@ export default function Admin() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`
-                flex-1 px-6 py-4 font-oswald font-medium uppercase tracking-wide text-sm transition-colors
+                flex-1 px-3 sm:px-6 py-4 font-display font-medium uppercase tracking-wide text-sm transition-colors
                 ${activeTab === tab.id
                   ? 'bg-gold text-dark-primary'
                   : 'bg-dark-elevated text-text-secondary hover:text-white hover:bg-dark-primary'
@@ -364,7 +364,7 @@ export default function Admin() {
           {activeTab === 'sync' && (
             <form onSubmit={handleSyncStats} className="space-y-4">
               <div className="bg-gold/10 border border-gold/20 rounded-lg p-4 mb-4">
-                <h3 className="font-oswald font-semibold text-gold uppercase tracking-wide mb-2">
+                <h3 className="font-display font-semibold text-gold uppercase tracking-wide mb-2">
                   Auto-Sync Season Stats
                 </h3>
                 <p className="text-sm text-text-secondary">
@@ -391,7 +391,7 @@ export default function Admin() {
                 <button
                   type="submit"
                   disabled={syncing}
-                  className={`btn w-full ${syncing ? 'bg-text-muted cursor-not-allowed' : 'btn-gold'}`}
+                  className={`btn w-full ${syncing ? 'bg-text-muted cursor-not-allowed text-dark-primary' : 'btn-gold'}`}
                 >
                   {syncing ? 'Syncing...' : 'Sync Stats from NFL'}
                 </button>
@@ -400,8 +400,8 @@ export default function Admin() {
                   type="button"
                   onClick={handleSyncWins}
                   disabled={syncing}
-                  className={`w-full py-3 rounded-lg font-oswald font-medium uppercase tracking-wide transition-all ${
-                    syncing ? 'bg-text-muted cursor-not-allowed text-dark-primary' : 'bg-success hover:bg-success-dim text-white'
+                  className={`w-full py-3 rounded-lg font-display font-medium uppercase tracking-wide transition-all ${
+                    syncing ? 'bg-text-muted cursor-not-allowed text-dark-primary' : 'bg-success hover:bg-success-dim text-dark-primary'
                   }`}
                 >
                   {syncing ? 'Syncing...' : 'Sync QB Wins'}
@@ -411,7 +411,7 @@ export default function Admin() {
                   type="button"
                   onClick={handleSyncPlayoffs}
                   disabled={syncing}
-                  className={`w-full py-3 rounded-lg font-oswald font-medium uppercase tracking-wide transition-all ${
+                  className={`w-full py-3 rounded-lg font-display font-medium uppercase tracking-wide transition-all ${
                     syncing ? 'bg-text-muted cursor-not-allowed text-dark-primary' : 'bg-purple-600 hover:bg-purple-700 text-white'
                   }`}
                 >
@@ -422,7 +422,7 @@ export default function Admin() {
                   type="button"
                   onClick={handleSeedAwards}
                   disabled={syncing}
-                  className={`w-full py-3 rounded-lg font-oswald font-medium uppercase tracking-wide transition-all ${
+                  className={`w-full py-3 rounded-lg font-display font-medium uppercase tracking-wide transition-all ${
                     syncing ? 'bg-text-muted cursor-not-allowed text-dark-primary' : 'bg-gold-dim hover:bg-gold text-dark-primary'
                   }`}
                 >
@@ -433,7 +433,7 @@ export default function Admin() {
                   type="button"
                   onClick={handleSyncProjections}
                   disabled={syncing}
-                  className={`w-full py-3 rounded-lg font-oswald font-medium uppercase tracking-wide transition-all ${
+                  className={`w-full py-3 rounded-lg font-display font-medium uppercase tracking-wide transition-all ${
                     syncing ? 'bg-text-muted cursor-not-allowed text-dark-primary' : 'bg-dark-elevated hover:bg-border text-white border border-border'
                   }`}
                 >
@@ -442,7 +442,7 @@ export default function Admin() {
               </div>
 
               <div className="mt-4 p-4 bg-dark-primary rounded-lg border border-border-subtle">
-                <h4 className="font-oswald font-semibold text-white uppercase tracking-wide mb-2">
+                <h4 className="font-display font-semibold text-white uppercase tracking-wide mb-2">
                   How it works:
                 </h4>
                 <ul className="text-sm text-text-secondary space-y-1">
@@ -594,7 +594,7 @@ export default function Admin() {
                 </select>
               </div>
 
-              <button type="submit" className="btn w-full bg-success hover:bg-success-dim text-white font-oswald font-medium uppercase tracking-wide py-3 rounded-lg">
+              <button type="submit" className="btn w-full bg-success hover:bg-success-dim text-dark-primary font-display font-medium uppercase tracking-wide py-3 rounded-lg">
                 Add Bonus
               </button>
             </form>
@@ -649,7 +649,7 @@ export default function Admin() {
                 <span className="text-sm text-text-secondary">Won Super Bowl (+25 pts)</span>
               </label>
 
-              <button type="submit" className="btn w-full bg-purple-600 hover:bg-purple-700 text-white font-oswald font-medium uppercase tracking-wide py-3 rounded-lg">
+              <button type="submit" className="btn w-full bg-purple-600 hover:bg-purple-700 text-white font-display font-medium uppercase tracking-wide py-3 rounded-lg">
                 Add Playoff Appearance
               </button>
             </form>

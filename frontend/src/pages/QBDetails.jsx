@@ -16,7 +16,7 @@ function ProjectedFinish({ qb, projection }) {
   return (
     <div className="mb-6 sm:mb-8">
       <div className="flex items-baseline justify-between gap-3 mb-4">
-        <h2 className="font-oswald text-xl font-semibold text-white uppercase tracking-wide">
+        <h2 className="font-display text-xl font-semibold text-white uppercase tracking-wide">
           Projected Finish
         </h2>
         <span className="font-mono text-3xl font-bold text-white">
@@ -99,13 +99,11 @@ export default function QBDetails() {
         <div className="bg-dark-elevated p-4 sm:p-6 border-b border-border-subtle">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-4">
             <div className="min-w-0">
-              <h1 className="font-oswald text-2xl sm:text-3xl md:text-5xl font-bold text-white uppercase tracking-wide break-words">
+              <h1 className="font-display text-2xl sm:text-3xl md:text-5xl font-bold text-white uppercase tracking-wide break-words">
                 {qb.name}
               </h1>
               <p className="text-text-secondary text-sm sm:text-base mt-1">
-                <span className="font-mono">{qb.nfl_team}</span>
-                <span className="mx-2">•</span>
-                <span>{qb.squad_name}</span>
+                {qb.nfl_team} quarterback, {qb.squad_name === 'Free Agent' ? 'free agent' : `rostered by ${qb.squad_name}`}
               </p>
             </div>
             <div className="text-left md:text-right shrink-0">
@@ -153,7 +151,7 @@ export default function QBDetails() {
           {/* Season Aggregate Stats */}
           {qb.breakdown.aggregate_stats && (
             <div className="mb-8">
-              <h2 className="font-oswald text-xl font-semibold text-white uppercase tracking-wide mb-4">
+              <h2 className="font-display text-xl font-semibold text-white uppercase tracking-wide mb-4">
                 Season Stats
               </h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3">
@@ -238,7 +236,7 @@ export default function QBDetails() {
           {/* Bonuses */}
           {qb.breakdown.bonuses.awards.length > 0 && (
             <div className="mb-8">
-              <h2 className="font-oswald text-xl font-semibold text-white uppercase tracking-wide mb-4">
+              <h2 className="font-display text-xl font-semibold text-white uppercase tracking-wide mb-4">
                 Season Bonuses
               </h2>
               <div className="space-y-2">
@@ -247,7 +245,7 @@ export default function QBDetails() {
                     key={idx}
                     className="flex justify-between items-center gap-3 bg-gold/10 border border-gold/20 p-3 sm:p-4 rounded-lg"
                   >
-                    <span className="font-oswald font-medium text-white uppercase tracking-wide">
+                    <span className="font-display font-medium text-white uppercase tracking-wide">
                       {bonus.type.replace(/_/g, ' ')}
                     </span>
                     <span className="font-mono font-bold text-gold">
@@ -262,7 +260,7 @@ export default function QBDetails() {
           {/* Playoffs */}
           {qb.breakdown.playoffs.appearances.length > 0 && (
             <div>
-              <h2 className="font-oswald text-xl font-semibold text-white uppercase tracking-wide mb-4">
+              <h2 className="font-display text-xl font-semibold text-white uppercase tracking-wide mb-4">
                 Playoff Appearances
               </h2>
               <div className="space-y-2">
@@ -272,11 +270,11 @@ export default function QBDetails() {
                     className="flex justify-between items-center gap-3 bg-success/10 border border-success/20 p-3 sm:p-4 rounded-lg"
                   >
                     <div className="flex items-center gap-3">
-                      <span className="font-oswald font-medium text-white uppercase tracking-wide">
+                      <span className="font-display font-medium text-white uppercase tracking-wide">
                         {playoff.round.replace(/_/g, ' ')}
                       </span>
                       {playoff.won_super_bowl && (
-                        <span className="bg-gold/20 text-gold text-xs px-2 py-1 rounded font-oswald font-bold uppercase">
+                        <span className="bg-gold/20 text-gold text-xs px-2 py-1 rounded font-display font-bold uppercase">
                           🏆 Champion
                         </span>
                       )}

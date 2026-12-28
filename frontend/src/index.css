@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -11,12 +11,12 @@ html {
 }
 
 body {
+  @apply font-body;
   margin: 0;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #0D0D0D;
-  color: #FFFFFF;
+  background-color: theme('colors.dark.primary');
+  color: theme('colors.text.primary');
   /* Belt and braces against a stray wide child causing sideways scroll */
   overflow-x: hidden;
 }
@@ -33,11 +33,11 @@ a, button {
 }
 
 ::-webkit-scrollbar-track {
-  background: #1A1A1A;
+  background: theme('colors.dark.surface');
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #3A3A3A;
+  background: theme('colors.border.DEFAULT');
   border-radius: 4px;
 }
 
@@ -47,40 +47,8 @@ a, button {
 
 /* Custom utility classes */
 @layer utilities {
-  .font-oswald {
-    font-family: 'Oswald', sans-serif;
-  }
-
-  .font-mono {
-    font-family: 'IBM Plex Mono', monospace;
-  }
-
-  .text-gradient-gold {
-    background: linear-gradient(135deg, #F5A623 0%, #FFBF00 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  .text-gradient-danger {
-    background: linear-gradient(135deg, #FF4757 0%, #FF6B81 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
   .bg-noise {
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
-  }
-
-  .border-glow-gold {
-    border-left: 3px solid #F5A623;
-    box-shadow: inset 3px 0 10px rgba(245, 166, 35, 0.2);
-  }
-
-  .border-glow-danger {
-    border-left: 3px solid #FF4757;
-    box-shadow: inset 3px 0 10px rgba(255, 71, 87, 0.2);
   }
 
   .scrollbar-none {
@@ -92,36 +60,13 @@ a, button {
   }
 }
 
-/* Scanline effect overlay */
-.scanlines {
-  position: relative;
-  overflow: hidden;
-}
-
-.scanlines::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(0, 0, 0, 0.1) 0px,
-    rgba(0, 0, 0, 0.1) 1px,
-    transparent 1px,
-    transparent 2px
-  );
-  pointer-events: none;
-}
-
 /* Table row transitions */
 .table-row-hover {
   transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .table-row-hover:hover {
-  background-color: #242424;
+  background-color: theme('colors.dark.elevated');
   transform: translateX(2px);
 }
 
@@ -147,7 +92,7 @@ a, button {
   left: 0;
   width: 100%;
   height: 2px;
-  background-color: #F5A623;
+  background-color: theme('colors.gold.DEFAULT');
   transform: scaleX(0);
   transition: transform 0.2s ease;
 }
@@ -159,9 +104,9 @@ a, button {
 
 /* Form inputs for dark theme */
 input, select, textarea {
-  background-color: #1A1A1A;
-  border: 1px solid #3A3A3A;
-  color: #FFFFFF;
+  background-color: theme('colors.dark.surface');
+  border: 1px solid theme('colors.border.DEFAULT');
+  color: theme('colors.text.primary');
   border-radius: 6px;
   padding: 0.5rem 0.75rem;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -169,17 +114,17 @@ input, select, textarea {
 
 input:focus, select:focus, textarea:focus {
   outline: none;
-  border-color: #F5A623;
-  box-shadow: 0 0 0 2px rgba(245, 166, 35, 0.2);
+  border-color: theme('colors.gold.DEFAULT');
+  box-shadow: 0 0 0 2px theme('colors.gold.DEFAULT / 20%');
 }
 
 input::placeholder {
-  color: #666666;
+  color: theme('colors.text.muted');
 }
 
 /* Button base styles */
 .btn {
-  font-family: 'Oswald', sans-serif;
+  @apply font-display;
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -189,75 +134,29 @@ input::placeholder {
 }
 
 .btn-gold {
-  background: linear-gradient(135deg, #F5A623 0%, #B8860B 100%);
-  color: #0D0D0D;
+  background: linear-gradient(135deg, theme('colors.gold.DEFAULT') 0%, theme('colors.gold.dim') 100%);
+  color: theme('colors.dark.primary');
 }
 
 .btn-gold:hover {
-  background: linear-gradient(135deg, #FFBF00 0%, #F5A623 100%);
-  box-shadow: 0 0 20px rgba(245, 166, 35, 0.4);
+  background: linear-gradient(135deg, theme('colors.gold.bright') 0%, theme('colors.gold.DEFAULT') 100%);
 }
 
 .btn-danger {
-  background: linear-gradient(135deg, #FF4757 0%, #C0392B 100%);
-  color: #FFFFFF;
+  background: linear-gradient(135deg, theme('colors.danger.DEFAULT') 0%, theme('colors.danger.dim') 100%);
+  color: theme('colors.text.primary');
 }
 
 .btn-danger:hover {
-  background: linear-gradient(135deg, #FF6B81 0%, #FF4757 100%);
-  box-shadow: 0 0 20px rgba(255, 71, 87, 0.4);
+  background: theme('colors.danger.DEFAULT');
 }
 
-/* ESPN-style Ticker */
-.ticker-wrap {
-  overflow: hidden;
-  background: linear-gradient(90deg, #1A1A1A 0%, #242424 50%, #1A1A1A 100%);
-  border-bottom: 2px solid #F5A623;
-}
-
-.ticker {
-  display: flex;
-  animation: ticker-scroll 30s linear infinite;
-}
-
-.ticker:hover {
-  animation-play-state: paused;
-}
-
-.ticker-item {
-  flex-shrink: 0;
-  padding: 0 2rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  white-space: nowrap;
-}
-
-.ticker-divider {
-  color: #F5A623;
-  opacity: 0.5;
-}
-
-@keyframes ticker-scroll {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-/* Touch devices: hover styles latch after a tap and look broken, and there is
-   no pointer to pause the ticker with. */
+/* Touch devices: hover styles latch after a tap and look broken. */
 @media (hover: none) {
   .card-hover:hover,
   .table-row-hover:hover {
     transform: none;
     box-shadow: none;
-  }
-
-  .ticker:hover {
-    animation-play-state: running;
   }
 }
 
@@ -270,10 +169,6 @@ input::placeholder {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ticker {
-    animation: none;
-  }
-
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

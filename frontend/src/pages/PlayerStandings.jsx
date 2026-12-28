@@ -61,11 +61,11 @@ export default function PlayerStandings() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="text-center">
-        <h1 className="font-oswald text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
+      <div>
+        <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
           Player Standings
         </h1>
-        <p className="text-text-secondary font-mono text-xs sm:text-sm">
+        <p className="text-text-secondary text-xs sm:text-sm">
           All quarterbacks ranked by total points
         </p>
       </div>
@@ -86,27 +86,26 @@ export default function PlayerStandings() {
                 className={`
                   flex items-center gap-3 px-3 py-3
                   ${isTopThree ? 'bg-gold/5' : ''}
-                  ${isFreeAgent ? 'opacity-60' : ''}
                 `}
               >
-                <span className={`font-oswald text-base font-bold w-8 shrink-0 text-center ${rankDisplay.color}`}>
+                <span className={`font-display text-base font-bold w-8 shrink-0 text-center ${rankDisplay.color}`}>
                   {rankDisplay.icon}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className={`
-                    font-oswald font-semibold uppercase tracking-wide truncate
-                    ${isTopThree ? 'text-gold' : 'text-white'}
+                    font-display font-semibold uppercase tracking-wide truncate
+                    ${isTopThree ? 'text-gold' : isFreeAgent ? 'text-text-muted' : 'text-white'}
                   `}>
                     {player.name}
                   </div>
                   <div className="text-xs text-text-muted font-mono truncate">
-                    {player.nfl_team} • {isFreeAgent ? 'Free Agent' : player.squad_name}
+                    {player.nfl_team}, {isFreeAgent ? 'Free Agent' : player.squad_name}
                   </div>
                 </div>
                 <div className="text-right shrink-0">
                   <div className={`
                     font-mono text-lg font-bold leading-tight
-                    ${isTopThree ? 'text-gold' : 'text-white'}
+                    ${isTopThree ? 'text-gold' : isFreeAgent ? 'text-text-muted' : 'text-white'}
                   `}>
                     {player.total_points.toFixed(2)}
                   </div>
@@ -125,23 +124,23 @@ export default function PlayerStandings() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-border-subtle bg-dark-elevated">
-                <th className="px-3 lg:px-6 py-3 text-left text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                <th className="px-3 lg:px-6 py-3 text-left text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                   Rank
                 </th>
-                <th className="px-3 lg:px-6 py-3 text-left text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                <th className="px-3 lg:px-6 py-3 text-left text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                   Player
                 </th>
-                <th className="px-3 lg:px-6 py-3 text-left text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                <th className="px-3 lg:px-6 py-3 text-left text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                   NFL
                 </th>
-                <th className="px-3 lg:px-6 py-3 text-left text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                <th className="px-3 lg:px-6 py-3 text-left text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                   Fantasy Team
                 </th>
-                <th className="px-3 lg:px-6 py-3 text-right text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                <th className="px-3 lg:px-6 py-3 text-right text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                   Points
                 </th>
                 {projections && (
-                  <th className="px-3 lg:px-6 py-3 text-right text-xs font-oswald font-medium text-text-muted uppercase tracking-wider">
+                  <th className="px-3 lg:px-6 py-3 text-right text-xs font-display font-medium text-text-muted uppercase tracking-wider">
                     Projected
                   </th>
                 )}
@@ -159,11 +158,10 @@ export default function PlayerStandings() {
                     className={`
                       table-row-hover border-b border-border-subtle last:border-b-0
                       ${isTopThree ? 'bg-gold/5' : ''}
-                      ${isFreeAgent ? 'opacity-60' : ''}
                     `}
                   >
                     <td className="px-3 lg:px-6 py-4 whitespace-nowrap">
-                      <span className={`font-oswald text-lg font-bold ${rankDisplay.color}`}>
+                      <span className={`font-display text-lg font-bold ${rankDisplay.color}`}>
                         {rankDisplay.icon}
                       </span>
                     </td>
@@ -171,9 +169,9 @@ export default function PlayerStandings() {
                       <Link
                         to={`/qb/${player.id}`}
                         className={`
-                          font-oswald font-semibold uppercase tracking-wide
+                          font-display font-semibold uppercase tracking-wide
                           hover:text-gold transition-colors
-                          ${isTopThree ? 'text-gold' : 'text-white'}
+                          ${isTopThree ? 'text-gold' : isFreeAgent ? 'text-text-muted' : 'text-white'}
                         `}
                       >
                         {player.name}
@@ -192,7 +190,7 @@ export default function PlayerStandings() {
                     <td className="px-3 lg:px-6 py-4 whitespace-nowrap text-right">
                       <span className={`
                         font-mono text-xl font-bold
-                        ${isTopThree ? 'text-gold' : 'text-white'}
+                        ${isTopThree ? 'text-gold' : isFreeAgent ? 'text-text-muted' : 'text-white'}
                       `}>
                         {player.total_points.toFixed(2)}
                       </span>
@@ -212,7 +210,7 @@ export default function PlayerStandings() {
         {/* Footer */}
         <div className="bg-dark-elevated px-3 sm:px-6 py-3 border-t border-border-subtle">
           <p className="text-text-muted text-xs sm:text-sm font-mono">
-            {players.length} quarterbacks • {players.filter(p => p.squad_name === 'Free Agent').length} free agents
+            {players.length} quarterbacks, including {players.filter(p => p.squad_name === 'Free Agent').length} free agents
           </p>
         </div>
       </div>

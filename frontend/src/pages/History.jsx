@@ -75,14 +75,14 @@ function Timeline({ activeKey }) {
                 <span
                   className={`relative z-10 flex items-center justify-center rounded-full border-2 transition-all ${
                     active
-                      ? 'w-6 h-6 bg-gold border-gold shadow-glow-gold'
+                      ? 'w-6 h-6 bg-gold border-gold'
                       : 'w-4 h-4 mt-1 mb-1 bg-dark-surface border-border group-hover:border-gold/60'
                   }`}
                 >
                   {stop.key === 'all' && <span className="text-[10px] leading-none">★</span>}
                 </span>
                 <span
-                  className={`font-oswald text-sm font-semibold tracking-wide ${
+                  className={`font-display text-sm font-semibold tracking-wide ${
                     active ? 'text-gold' : 'text-text-secondary group-hover:text-white'
                   }`}
                 >
@@ -103,19 +103,19 @@ function Timeline({ activeKey }) {
 function ResultCard({ icon, label, team, amount, tone }) {
   return (
     <div className="flex-1 min-w-[10rem] bg-dark-surface rounded-lg border border-border-subtle px-4 py-3">
-      <div className="text-[11px] font-oswald uppercase tracking-widest text-text-muted">
+      <div className="text-[11px] font-display uppercase tracking-widest text-text-muted">
         {icon} {label}
       </div>
       {team ? (
         <>
-          <div className={`font-oswald text-xl font-bold uppercase tracking-wide mt-1 ${teamColor[team] ?? 'text-white'}`}>
+          <div className={`font-display text-xl font-bold uppercase tracking-wide mt-1 ${teamColor[team] ?? 'text-white'}`}>
             {team}
           </div>
           <div className={`font-mono text-sm ${tone}`}>{formatMoney(amount)}</div>
         </>
       ) : (
         <>
-          <div className="font-oswald text-xl font-bold text-text-secondary uppercase tracking-wide mt-1">TBD</div>
+          <div className="font-display text-xl font-bold text-text-secondary uppercase tracking-wide mt-1">TBD</div>
           <div className="font-mono text-xs text-text-muted">Season in progress</div>
         </>
       )}
@@ -135,12 +135,12 @@ function SeasonView({ entry, draft, draftsLoading }) {
       {/* Hero */}
       <section
         className={`relative overflow-hidden rounded-xl border px-5 sm:px-8 py-6 sm:py-8 bg-noise ${
-          isCurrent ? 'border-gold/40 bg-gold/5 shadow-glow-gold' : 'border-border-subtle bg-dark-surface'
+          isCurrent ? 'border-gold/40 bg-gold/5' : 'border-border-subtle bg-dark-surface'
         }`}
       >
         <span
           aria-hidden
-          className="pointer-events-none absolute -right-4 -top-6 font-oswald font-bold text-[7rem] sm:text-[9rem] leading-none text-white/[0.04] select-none"
+          className="pointer-events-none absolute -right-4 -top-6 font-display font-bold text-[7rem] sm:text-[9rem] leading-none text-white/[0.04] select-none"
         >
           {entry.season}
         </span>
@@ -148,13 +148,13 @@ function SeasonView({ entry, draft, draftsLoading }) {
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-sm text-text-muted">{entry.season} season</span>
             {isCurrent && (
-              <span className="text-gold text-[11px] font-oswald uppercase tracking-widest px-2 py-0.5 bg-gold/10 rounded">
+              <span className="text-gold text-[11px] font-display uppercase tracking-widest px-2 py-0.5 bg-gold/10 rounded">
                 Current
               </span>
             )}
           </div>
           <h2
-            className={`font-oswald text-4xl sm:text-5xl font-bold uppercase tracking-wide mt-1 ${
+            className={`font-display text-4xl sm:text-5xl font-bold uppercase tracking-wide mt-1 ${
               isCurrent ? 'text-gold' : 'text-white'
             }`}
           >
@@ -164,13 +164,13 @@ function SeasonView({ entry, draft, draftsLoading }) {
 
           <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
             <div>
-              <div className="text-[11px] font-oswald uppercase tracking-widest text-text-muted">Named for</div>
-              <div className="font-oswald text-2xl font-semibold text-white uppercase tracking-wide">{entry.namesake}</div>
+              <div className="text-[11px] font-display uppercase tracking-widest text-text-muted">Named for</div>
+              <div className="font-display text-2xl font-semibold text-white uppercase tracking-wide">{entry.namesake}</div>
             </div>
             {entry.earned?.points !== undefined ? (
               <div className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-1.5 text-center">
                 <div className="font-mono text-xl font-bold text-danger">{formatEarned(entry.earned.points)}</div>
-                <div className="text-[10px] font-oswald uppercase tracking-widest text-danger/80">
+                <div className="text-[10px] font-display uppercase tracking-widest text-danger">
                   pts in {entry.earned.season}
                 </div>
               </div>
@@ -222,7 +222,7 @@ function SeasonView({ entry, draft, draftsLoading }) {
             className="card-hover flex-1 rounded-lg border border-border-subtle bg-dark-surface px-4 py-3 hover:border-gold/40"
           >
             <div className="text-text-muted text-xs font-mono">← {prev.season}</div>
-            <div className="font-oswald font-semibold text-white uppercase tracking-wide">{prev.name}</div>
+            <div className="font-display font-semibold text-white uppercase tracking-wide">{prev.name}</div>
           </Link>
         ) : (
           <div className="flex-1" />
@@ -233,7 +233,7 @@ function SeasonView({ entry, draft, draftsLoading }) {
             className="card-hover flex-1 text-right rounded-lg border border-border-subtle bg-dark-surface px-4 py-3 hover:border-gold/40"
           >
             <div className="text-text-muted text-xs font-mono">{next.season} →</div>
-            <div className="font-oswald font-semibold text-white uppercase tracking-wide">{next.name}</div>
+            <div className="font-display font-semibold text-white uppercase tracking-wide">{next.name}</div>
           </Link>
         ) : (
           <div className="flex-1" />
@@ -250,7 +250,7 @@ function AllTimeView({ drafts, draftsError }) {
     <div className="space-y-6">
       {/* The Tradition */}
       <section className="rounded-xl border border-gold/30 bg-gold/5 bg-noise px-5 sm:px-8 py-6">
-        <h2 className="font-oswald text-2xl font-bold text-gold uppercase tracking-wide">The Tradition</h2>
+        <h2 className="font-display text-2xl font-bold text-gold uppercase tracking-wide">The Tradition</h2>
         <p className="text-text-secondary leading-relaxed mt-2">
           Every February the league gives up its name. Rule 1 of the Constitution hands it to the previous season's worst
           rostered quarterback, and the name sticks until the next Super Bowl. Pick a year on the timeline to see who
@@ -260,7 +260,7 @@ function AllTimeView({ drafts, draftsError }) {
 
       {/* Hall of Namesakes */}
       <section>
-        <h2 className="font-oswald text-2xl font-bold text-white uppercase tracking-wide mb-3">🪦 Hall of Namesakes</h2>
+        <h2 className="font-display text-2xl font-bold text-white uppercase tracking-wide mb-3">🪦 Hall of Namesakes</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {[...seasons].reverse().map((entry) => (
             <Link
@@ -272,7 +272,7 @@ function AllTimeView({ drafts, draftsError }) {
             >
               <div className="font-mono text-xs text-text-muted">{entry.season}</div>
               <div
-                className={`font-oswald text-lg font-bold uppercase tracking-wide leading-tight ${
+                className={`font-display text-lg font-bold uppercase tracking-wide leading-tight ${
                   entry.season === currentSeason ? 'text-gold' : 'text-white'
                 }`}
               >
@@ -296,7 +296,7 @@ function AllTimeView({ drafts, draftsError }) {
               key={row.team}
               className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 px-4 sm:px-6 py-3"
             >
-              <span className={`font-oswald font-semibold uppercase tracking-wide sm:flex-1 ${teamColor[displayTeam(row.team)] ?? 'text-white'}`}>
+              <span className={`font-display font-semibold uppercase tracking-wide sm:flex-1 ${teamColor[displayTeam(row.team)] ?? 'text-white'}`}>
                 {displayTeam(row.team)}
               </span>
               <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-sm">
@@ -355,11 +355,11 @@ export default function History() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <div className="text-center">
-        <h1 className="font-oswald text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
+      <div>
+        <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-wide uppercase mb-2">
           League History
         </h1>
-        <p className="text-text-secondary font-mono text-sm">
+        <p className="text-text-secondary text-sm">
           {seasons.length} names, {seasons.length - 1} terrible quarterbacks, est. 2021
         </p>
       </div>
